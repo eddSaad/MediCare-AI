@@ -1,9 +1,24 @@
 from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+
+from app.services.ingestion.download_nhanes import main as download_nhanes
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Checking NHANES datasets in S3...")
+    download_nhanes()
+    print("NHANES ingestion completed.")
+
+    yield
+    print("Shutting down application...")
 
 app = FastAPI(
     title="MediCare AI",
     description="Diabetes Risk Prediction API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
