@@ -5,4 +5,6 @@ __pycache__/
 .ipynb_checkpoints/
 data/
 models/
-schemas.md
+schema.md
+notes/
+graphs/

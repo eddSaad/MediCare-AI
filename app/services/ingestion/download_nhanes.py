@@ -19,7 +19,7 @@ CYCLES = {
 }
 
 COMPONENTS = ["DEMO", "BMX", "GHB", "GLU", "DIQ",
-              "BPQ", "SMQ", "PAQ", "SLQ", "MCQ"]
+              "BPQ", "SMQ", "PAQ", "SLQ", "MCQ", "WHQ"]
 
 
 def download(url: str, s3_key: str, retries: int = 3) -> bool:

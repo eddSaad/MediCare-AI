@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
-
+from app.services.processing.pipeline import run_pipeline
 
 from app.services.ingestion.download_nhanes import main as download_nhanes
 
@@ -11,8 +11,14 @@ async def lifespan(app: FastAPI):
     download_nhanes()
     print("NHANES ingestion completed.")
 
+    print("Start processing pipeline...")
+    run_pipeline()
+    print("Processing pipeline completed.")
+
+
     yield
     print("Shutting down application...")
+
 
 app = FastAPI(
     title="MediCare AI",
