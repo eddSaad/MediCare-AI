@@ -1,0 +1,6 @@
+# Local development without PostgreSQL: file-based H2 database in ./data
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/medicare;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
