@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.ipynb_checkpoints/
+data/
+models/
+schema.md
+notes/
+graphs/
