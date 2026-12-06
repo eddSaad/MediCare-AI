@@ -58,7 +58,8 @@ function AssessmentForm({ prefill }: { prefill: AssessmentPrefill }) {
   const [phase, setPhase] = useState<Phase>("form");
 
   const previous = prefill.lastRecordAt ? prefill.values : null;
-  const errors = { ...(showErrors ? stepErrors(step, values) : {}), ...serverErrors };
+  // Client checks win: a cleared server error (undefined) must not hide them
+  const errors = { ...serverErrors, ...(showErrors ? stepErrors(step, values) : {}) };
   const current = STEPS[step];
 
   // Choice values come from the enum label maps, so they always match the field type
