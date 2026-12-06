@@ -1,0 +1,19 @@
+# Tests run on an in-memory H2 database, with the static model
+spring:
+  datasource:
+    url: jdbc:h2:mem:medicare-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  jwt:
+    secret: test-secret-key-for-unit-tests-only-32chars
+  admin:
+    email: admin@test.ma
+    password: Admin12345
+
+ml:
+  mode: static
