@@ -1,15 +1,55 @@
-# PostgreSQL for the backend (default profile). Start with: docker compose up -d
+# Whole platform: PostgreSQL + Spring Boot backend + Next.js frontend.
+#   docker compose up --build        -> http://localhost:3000
+# Settings can be overridden in a .env file next to this one (see .env.example).
+
 services:
   postgres:
     image: postgres:17
     environment:
       POSTGRES_DB: medicare
       POSTGRES_USER: medicare
-      POSTGRES_PASSWORD: medicare
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-medicare}
     ports:
-      - "5432:5432"
+      - "5432:5432" # also lets a locally run backend (./mvnw spring-boot:run) use it
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medicare -d medicare"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/medicare
+      DB_USER: medicare
+      DB_PASSWORD: ${DB_PASSWORD:-medicare}
+      JWT_SECRET: ${JWT_SECRET:-docker-dev-secret-change-me-32-characters}
+      CORS_ORIGINS: http://localhost:3000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@medicare.ma}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
+      # static = placeholder model (0.0); remote = call the ML service at ML_BASE_URL
+      ML_MODE: ${ML_MODE:-static}
+      ML_BASE_URL: ${ML_BASE_URL:-http://host.docker.internal:8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Called from the browser, so it is the backend's address on the host
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
 
 volumes:
   postgres-data:

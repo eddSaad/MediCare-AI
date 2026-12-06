@@ -24,7 +24,7 @@ com.medicare.backend
 # Local, no database to install (H2 file in ./data)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 
-# With PostgreSQL (see docker-compose.yml at the repo root)
+# With PostgreSQL: docker compose up -d postgres (repo root), then
 ./mvnw spring-boot:run
 
 # Tests

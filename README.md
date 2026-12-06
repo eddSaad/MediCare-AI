@@ -18,21 +18,28 @@ The backend talks to the model service only through the prediction contract. Unt
 `ML_MODE=static`: every assessment answers probability 0.0 (model `static`, version `preview`) and the UI shows a
 "Modèle en aperçu" notice.
 
-## Run locally
+## Run with Docker (recommended)
 
 ```bash
-# 1. Backend — quick start with an H2 file database (no install needed)
-cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
-#    or with PostgreSQL
-docker compose up -d && cd backend && ./mvnw spring-boot:run
-
-# 2. Frontend
-cd frontend && npm install && npm run dev
+docker compose up --build
 ```
 
-Open http://localhost:3000. Default administrator: `admin@medicare.ma` / `Admin12345`.
+This starts PostgreSQL, the backend (http://localhost:8080) and the frontend (http://localhost:3000).
+Default administrator: `admin@medicare.ma` / `Admin12345`. To change secrets or settings, copy `.env.example` to `.env`.
 
-To use the real model once it is deployed: `ML_MODE=remote ML_BASE_URL=http://localhost:8000`.
+- Data is kept in the `postgres-data` volume (`docker compose down -v` removes it).
+- To use the real model once the ML service runs on the host: set `ML_MODE=remote` in `.env`
+  (`ML_BASE_URL` defaults to `http://host.docker.internal:8000`).
+
+## Run without Docker (development)
+
+```bash
+# Backend with an H2 file database (no install needed)
+cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+
+# Frontend
+cd frontend && npm install && npm run dev
+```
 
 More details: [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md).
 
@@ -41,3 +48,4 @@ More details: [backend/README.md](backend/README.md), [frontend/README.md](front
 - `chore/move-ml-project`: ML project moved to `ml/`
 - `feature/backend`, `feature/frontend`: each side developed on its own
 - `feature/integration`: both merged and checked together
+- `feature/docker`: whole platform with `docker compose`
