@@ -7,7 +7,6 @@ import { FlaskConical, History, Home, LogOut, Plus, User, Users } from "lucide-r
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/ui/Logo";
 import { Disclaimer } from "@/components/ui/Disclaimer";
-import { Skeleton } from "@/components/ui/states";
 import { initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/labels";
 
@@ -19,7 +18,7 @@ const NAV = [
   { href: "/profile", label: "Profil", short: "Profil", icon: User },
 ];
 
-/** Signed-in layout: sidebar (desktop), top bar, bottom nav (mobile). Redirects anonymous visitors. */
+/** Signed-in layout: sidebar (desktop), top bar, bottom nav (mobile). Redirects anonymous visitors; pages guard themselves with RequireSession. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, profile, status, logout } = useAuth();
   const pathname = usePathname();
@@ -30,16 +29,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (status === "anonymous") router.replace("/login");
   }, [status, router]);
 
-  if (status !== "authenticated") {
-    return (
-      <div className="content" style={{ margin: "0 auto" }}>
-        <Skeleton height={140} count={3} />
-      </div>
-    );
-  }
-
   const isActive = (href: string) => pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
-  const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || user!.email;
+  const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || user?.email;
 
   return (
     <div className="shell">
@@ -73,18 +64,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Logo href="/dashboard" />
           </span>
           <span className="desktop-only" />
-          <div className="row gap-8">
-            <Link href="/profile" className="usermenu" aria-label="Mon profil">
-              <span className="avatar">{initials(profile?.firstName, profile?.lastName, user!.email)}</span>
-              <span className="col desktop-only" style={{ lineHeight: 1.2 }}>
-                <span className="t-sm strong">{name}</span>
-                <span className="t-xs subtle">{ROLE_LABELS[user!.role]}</span>
-              </span>
-            </Link>
-            <button type="button" className="btn btn-ghost btn-icon" aria-label="Se déconnecter" onClick={logout}>
-              <LogOut size={20} />
-            </button>
-          </div>
+          {user && (
+            <div className="row gap-8">
+              <Link href="/profile" className="usermenu" aria-label="Mon profil">
+                <span className="avatar">{initials(profile?.firstName, profile?.lastName, user.email)}</span>
+                <span className="col desktop-only" style={{ lineHeight: 1.2 }}>
+                  <span className="t-sm strong">{name}</span>
+                  <span className="t-xs subtle">{ROLE_LABELS[user.role]}</span>
+                </span>
+              </Link>
+              <button type="button" className="btn btn-ghost btn-icon" aria-label="Se déconnecter" onClick={logout}>
+                <LogOut size={20} />
+              </button>
+            </div>
+          )}
         </header>
 
         <main className="content">{children}</main>

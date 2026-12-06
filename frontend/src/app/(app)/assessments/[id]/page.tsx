@@ -12,9 +12,18 @@ import { assessmentApi } from "@/lib/api";
 import { formatDate, formatPercent } from "@/lib/format";
 import { RISK_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 /** Result of one assessment, with the previous one for comparison. */
 export default function ResultPage() {
+  return (
+    <RequireSession>
+      <Result />
+    </RequireSession>
+  );
+}
+
+function Result() {
   const { id } = useParams<{ id: string }>();
   const { data, error, loading } = useLoad(() => Promise.all([assessmentApi.get(id), assessmentApi.list()]));
 

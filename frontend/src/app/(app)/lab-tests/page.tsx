@@ -11,12 +11,21 @@ import { formatDate, formatNumber, today } from "@/lib/format";
 import { LAB_TEST_LABELS, LAB_TEST_RANGES, options } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import type { LabTest, LabTestRequest, LabTestType } from "@/lib/types";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 type Editing = { test?: LabTest } | null;
 // The value is empty until the user types it
 type LabTestForm = Omit<LabTestRequest, "value"> & { value: number | null };
 
 export default function LabTestsPage() {
+  return (
+    <RequireSession>
+      <LabTests />
+    </RequireSession>
+  );
+}
+
+function LabTests() {
   const { data: tests, error, loading, reload } = useLoad(labTestApi.list);
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<LabTest | null>(null);

@@ -12,11 +12,20 @@ import { FieldDef, FieldKey, REVIEW_STEP, STEPS, displayValue, stepErrors, toReq
 import { bmi, formatDate, formatNumber } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { AssessmentPrefill, AssessmentValues } from "@/lib/types";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 type Phase = "form" | "analyzing" | "unavailable";
 type FieldValue = number | string | boolean | null;
 
 export default function AssessmentPage() {
+  return (
+    <RequireSession>
+      <Assessment />
+    </RequireSession>
+  );
+}
+
+function Assessment() {
   const { data: prefill, error, loading } = useLoad(assessmentApi.prefill);
 
   if (loading) return <Skeleton height={180} count={3} />;

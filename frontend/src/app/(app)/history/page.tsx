@@ -14,6 +14,7 @@ import { formatDate, formatMonth, formatNumber, formatPercent } from "@/lib/form
 import { RISK_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import type { Assessment, HealthRecord } from "@/lib/types";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 type Tab = "list" | "measures" | "compare";
 
@@ -48,9 +49,11 @@ const CHARTS: { label: string; unit: string; digits?: number; pick: (r: HealthRe
 export default function HistoryPage() {
   // useSearchParams needs a Suspense boundary
   return (
-    <Suspense fallback={<Skeleton height={200} count={2} />}>
-      <History />
-    </Suspense>
+    <RequireSession>
+      <Suspense fallback={<Skeleton height={200} count={2} />}>
+        <History />
+      </Suspense>
+    </RequireSession>
   );
 }
 

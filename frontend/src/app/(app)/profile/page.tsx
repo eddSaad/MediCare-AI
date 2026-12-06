@@ -10,6 +10,7 @@ import { ErrorBanner, PageHeader } from "@/components/ui/states";
 import { ApiError, accountApi } from "@/lib/api";
 import { formatMonth, initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/labels";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: "light", label: "Clair" },
@@ -18,6 +19,14 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 ];
 
 export default function ProfilePage() {
+  return (
+    <RequireSession>
+      <Profile />
+    </RequireSession>
+  );
+}
+
+function Profile() {
   const { user, profile, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "Mon compte";

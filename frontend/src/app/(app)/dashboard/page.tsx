@@ -13,6 +13,7 @@ import { formatDate, formatNumber, formatPercent } from "@/lib/format";
 import { LAB_TEST_LABELS, PROFILE_FIELD_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import type { HealthRecord } from "@/lib/types";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 // Measurements followed on the dashboard
 const TRENDS: { label: string; unit: string; pick: (r: HealthRecord) => number | null }[] = [
@@ -24,6 +25,14 @@ const TRENDS: { label: string; unit: string; pick: (r: HealthRecord) => number |
 ];
 
 export default function DashboardPage() {
+  return (
+    <RequireSession>
+      <Dashboard />
+    </RequireSession>
+  );
+}
+
+function Dashboard() {
   const { profile } = useAuth();
   const { data, error, loading } = useLoad(() =>
     Promise.all([assessmentApi.list(), healthRecordApi.list(), labTestApi.list()]),
@@ -93,7 +102,7 @@ export default function DashboardPage() {
               <Link key={a.id} href={`/assessments/${a.id}`} className="row between" style={{ color: "inherit", textDecoration: "none", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
                 <span className="col">
                   <span className="strong">{formatDate(a.createdAt)}</span>
-                  <span className="t-xs subtle">v{a.modelVersion}</span>
+                  <span className="t-xs subtle">{a.preview ? "Modèle en aperçu" : `Modèle v${a.modelVersion}`}</span>
                 </span>
                 <span className="row gap-8">
                   <span className="strong">{formatPercent(a.probability)}</span>

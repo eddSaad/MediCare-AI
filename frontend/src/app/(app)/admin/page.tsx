@@ -11,6 +11,7 @@ import { formatDate, formatMonth, initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import type { AdminUser, Page, Role } from "@/lib/types";
+import { RequireSession } from "@/components/layout/RequireSession";
 
 interface Filters {
   search: string;
@@ -21,6 +22,14 @@ interface Filters {
 
 /** User management, for administrators only. */
 export default function AdminPage() {
+  return (
+    <RequireSession>
+      <Admin />
+    </RequireSession>
+  );
+}
+
+function Admin() {
   const { user } = useAuth();
   const router = useRouter();
   const isAdmin = user?.role === "ADMIN";
