@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§11, 15, 21 and 27 for T12 |
-| Active milestone | M4 · T12 — Typed client validated on Windows. Authenticated synthetic demo route ready for acceptance. |
+| Specification | Nutrition cahier des charges V1.0, §§6, 12, 15, 16 and 27 for T13 |
+| Active milestone | M4 · T13 — Owner-scoped nutrition profile ready for workstation acceptance. Plan persistence follows. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -18,6 +18,7 @@
 | T09 · M3 | Local commit `cecbe38` on `local/nutrition-t02`. The full 184-test Windows suite was reconfirmed in T10. |
 | T10 · M3 | Standalone acceptance complete at local commit `85ba519`. Upstream PR #1 head `1da8cd5` merged into `feature/integration` at `74964e0`. |
 | T11 · M4 | Integration working base verified at `74964e0`. The separate platform-to-main merge remains pending. |
+| T12 · M4 | 24 tests passed on Windows. Local commits `9b5c8ff` and `086428a`. |
 
 ### Implementation and evidence
 
@@ -77,6 +78,12 @@
 - T12 route safety boundary. The caller supplies neither patient fields nor a data-mode flag. The static risk assessment remains a preview. The demo does not read or send its health record, demographics, risk score or identifiers. The route is absent when Nutrition is disabled. The eventual `/api/nutrition/plans` route needs the profile and persistence work in T13.
 - T12 route verification. The isolated live Spring-to-FastAPI run accepted advice, daily and weekly with HTTP 200 and returned HTTP 404 for a different user's assessment. These produced `GENERAL_ONLY` and zero days, `VALID` and one day, and `VALID` and seven days, respectively. The reference suite passed all 24 tests on JDK 21 using the JUnit Platform Console. The seven route tests cover the valid owner flow, foreign or absent assessment, guest, invalid ID, disabled account and sanitized downstream failure.
 
+- T12 route workstation acceptance. On 2026-12-07, the Maven Wrapper passed all 24 tests on Windows, including the 7 authenticated demo route tests. The route batch was committed locally as `086428a`.
+- T13 profile adds the authenticated GET and PUT routes in `NutritionProfileController`, validation and version checking in `NutritionProfileService`, the JPA entity and repository, three DTOs, and `NutritionProfileFlowTest`. `CurrentUser` and `UserRepository` supply an active owner lookup with a write lock for replacements. Hibernate tracks row revisions. The public version starts at 0 for an empty profile, and an outdated write returns HTTP 409. The database owns deletion through its cascading foreign key, following the platform's existing account lifecycle.
+- T13 profile storage. `backend/db/migrations/V001__create_nutrition_profiles.sql` adds the PostgreSQL JSONB storage with a unique owner key. It applies once after the baseline `users` table exists. The platform has no automatic migration runner. H2 uses the same entity mapping and creates its own test schema. The profile JSON remains in Spring at this stage. The acceptance suite covers round-trip persistence, update and version conflicts, concurrent creation, user isolation, validation, account status, and account deletion. See `docs/nutrition-contract.md`.
+
+- T13 profile reference acceptance. JUnit on JDK 21 passed all 34 tests on H2. The 10 profile tests also passed against PostgreSQL 17.12 after applying the SQL migration to an isolated reference schema. Both database runs verified that the profile is stored as a JSON object and that concurrent first writes return one success and one version conflict.
+
 ### Integration dependencies
 
 - DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
@@ -85,6 +92,5 @@
 
 ### Next action
 
-1. Apply the T12 route batch and run `backend/mvnw.cmd test` on Windows. Expected 24 tests.
-2. Smoke-test the authenticated route against the running FastAPI mock with synthetic accounts and an owned assessment. Verify HTTP 200, `syntheticDemo: true`, `saved: false` and the requested number of days.
-3. After T12 acceptance, proceed to T13 for the nutrition profile, plan creation and owner-scoped PostgreSQL persistence, then T14–T15 for the frontend.
+1. Apply the T13 profile batch and run `backend/mvnw.cmd test` on Windows. Expected 34 tests.
+2. Continue T13 with the `DietPlan` entity, the synthetic plan creation route and owner-scoped history and deletion. Keep the assessment preview and production model boundary explicit.

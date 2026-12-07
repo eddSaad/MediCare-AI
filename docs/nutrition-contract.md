@@ -65,3 +65,49 @@ On synthetic `VALID` plans, `days[].meals[].nutrients` can be an object. Preserv
 | `unavailable` | No ingredient has both the composition and the conversion required. | Null. |
 
 `sources` identifies the FDC record, source form, gram weight and any food-specific conversion. Display totals with the source forms and coverage. An uncovered ingredient has a reason code such as `missing_composition` or `missing_conversion`. Coverage counts ingredient entries and does not describe mass coverage. A null total should display as unavailable rather than as zero. Advice and referral responses have no meals.
+
+## Spring nutrition profile
+
+This authenticated resource resolves the owner from the bearer token. Profile storage is independent of the synthetic recommendation toggle. Screening values and preferences stay in Spring's database in this milestone.
+
+| Request | Result |
+| --- | --- |
+| GET /api/nutrition/profile | 200 with `configured`, `version`, `updatedAt` and `profile`. An untouched account has version 0 and null profile and timestamp. |
+| PUT /api/nutrition/profile | 200 with the saved representation. Use version 0 for the first write and the version returned by GET or PUT for subsequent writes. |
+| Missing token | 401 |
+| Disabled account | 403 with `account_disabled` |
+| Outdated version | 409 with `nutrition_profile_version_conflict`. Reload the profile before editing it again. |
+| Invalid profile fields or combinations | 422 with field-level details in the platform error envelope. |
+
+Example PUT body with synthetic data:
+
+```json
+{
+  "version": 0,
+  "profile": {
+    "objectives": ["BALANCED", "PREVENTION"],
+    "allergyStatus": "DECLARED",
+    "allergies": ["PEANUT"],
+    "dietaryRestrictions": ["HALAL"],
+    "dislikedFoods": [],
+    "budgetLevel": "LOW",
+    "budgetMad": 35.50,
+    "cuisine": "moroccan",
+    "cookingTimeMinutes": 30,
+    "mealsPerDay": 3,
+    "screening": {
+      "diagnosedDiabetes": "no",
+      "pregnancy": "unknown",
+      "kidneyDisease": "no",
+      "eatingDisorder": "no",
+      "hypoglycemiaRiskMedication": "no",
+      "concerningSymptoms": "no",
+      "otherMedicalCondition": "no"
+    }
+  }
+}
+```
+
+The preferences and screening fields are replaced together. Language defaults to `fr`. An optional daily budget in MAD must be positive, with up to eight integer digits and two decimal places. Screening uses explicit `yes`, `no` and `unknown`, and a saved profile does not imply eligibility for a personalized plan. The Python engine remains responsible for checking supported catalogue codes and the safety conditions for generation.
+
+The PostgreSQL migration is `backend/db/migrations/V001__create_nutrition_profiles.sql`. It applies once to an existing schema that already has `users`, before starting the updated application when using migration-managed schema. The repository has no automatic migration runner at this point. H2 tests create their own schema from the JPA mapping. The unique owner key and `ON DELETE CASCADE` enforce profile ownership cardinality and cleanup when the account is deleted.
