@@ -1,0 +1,261 @@
+{
+  "composition_version": "1.0",
+  "source_id": "USDA_FDC_SR_LEGACY",
+  "release": "2018-04",
+  "download_url": "https://fdc.nal.usda.gov/download-datasets/",
+  "archive_sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+  "foods": [
+    {
+      "food_id": "F001",
+      "fdc_id": 173756,
+      "source_label": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+      "form": "dry",
+      "per_100_g": {
+        "energy_kcal": 378.0,
+        "protein_g": 20.47,
+        "fat_g": 6.04,
+        "carbohydrate_g": 62.95,
+        "fiber_g": 12.2,
+        "sodium_mg": 24.0
+      }
+    },
+    {
+      "food_id": "F002",
+      "fdc_id": 172420,
+      "source_label": "Lentils, raw",
+      "form": "dry",
+      "per_100_g": {
+        "energy_kcal": 352.0,
+        "protein_g": 24.63,
+        "fat_g": 1.06,
+        "carbohydrate_g": 63.35,
+        "fiber_g": 10.7,
+        "sodium_mg": 6.0
+      }
+    },
+    {
+      "food_id": "F003",
+      "fdc_id": 175202,
+      "source_label": "Beans, white, mature seeds, raw",
+      "form": "dry",
+      "per_100_g": {
+        "energy_kcal": 333.0,
+        "protein_g": 23.36,
+        "fat_g": 0.85,
+        "carbohydrate_g": 60.27,
+        "fiber_g": 15.2,
+        "sodium_mg": 16.0
+      }
+    },
+    {
+      "food_id": "F004",
+      "fdc_id": 168933,
+      "source_label": "Semolina, unenriched",
+      "form": "dry",
+      "per_100_g": {
+        "energy_kcal": 360.0,
+        "protein_g": 12.68,
+        "fat_g": 1.05,
+        "carbohydrate_g": 72.83,
+        "fiber_g": 3.9,
+        "sodium_mg": 1.0
+      }
+    },
+    {
+      "food_id": "F005",
+      "fdc_id": 169703,
+      "source_label": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+      "form": "dry",
+      "per_100_g": {
+        "energy_kcal": 367.0,
+        "protein_g": 7.54,
+        "fat_g": 3.2,
+        "carbohydrate_g": 76.25,
+        "fiber_g": 3.6,
+        "sodium_mg": 5.0
+      }
+    },
+    {
+      "food_id": "F006",
+      "fdc_id": 170457,
+      "source_label": "Tomatoes, red, ripe, raw, year round average",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 18.0,
+        "protein_g": 0.88,
+        "fat_g": 0.2,
+        "carbohydrate_g": 3.89,
+        "fiber_g": 1.2,
+        "sodium_mg": 5.0
+      }
+    },
+    {
+      "food_id": "F007",
+      "fdc_id": 170393,
+      "source_label": "Carrots, raw",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 41.0,
+        "protein_g": 0.93,
+        "fat_g": 0.24,
+        "carbohydrate_g": 9.58,
+        "fiber_g": 2.8,
+        "sodium_mg": 69.0
+      }
+    },
+    {
+      "food_id": "F008",
+      "fdc_id": 169291,
+      "source_label": "Squash, summer, zucchini, includes skin, raw",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 17.0,
+        "protein_g": 1.21,
+        "fat_g": 0.32,
+        "carbohydrate_g": 3.11,
+        "fiber_g": 1.0,
+        "sodium_mg": 8.0
+      }
+    },
+    {
+      "food_id": "F009",
+      "fdc_id": 169097,
+      "source_label": "Oranges, raw, all commercial varieties",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 47.0,
+        "protein_g": 0.94,
+        "fat_g": 0.12,
+        "carbohydrate_g": 11.75,
+        "fiber_g": 2.4,
+        "sodium_mg": 0.0
+      }
+    },
+    {
+      "food_id": "F010",
+      "fdc_id": 171688,
+      "source_label": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 52.0,
+        "protein_g": 0.26,
+        "fat_g": 0.17,
+        "carbohydrate_g": 13.81,
+        "fiber_g": 2.4,
+        "sodium_mg": 1.0
+      }
+    },
+    {
+      "food_id": "F011",
+      "fdc_id": 171413,
+      "source_label": "Oil, olive, salad or cooking",
+      "form": "oil",
+      "per_100_g": {
+        "energy_kcal": 884.0,
+        "protein_g": 0.0,
+        "fat_g": 100.0,
+        "carbohydrate_g": 0.0,
+        "fiber_g": 0.0,
+        "sodium_mg": 2.0
+      },
+      "conversion": {
+        "unit": "ml",
+        "reference_quantity": 15,
+        "reference_grams": 13.5,
+        "fdc_portion_id": 88667,
+        "description": "USDA tablespoon; 15 mL under 21 CFR 101.9(b)(5)(viii)"
+      }
+    },
+    {
+      "food_id": "F013",
+      "fdc_id": 171287,
+      "source_label": "Egg, whole, raw, fresh",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 143.0,
+        "protein_g": 12.56,
+        "fat_g": 9.51,
+        "carbohydrate_g": 0.72,
+        "fiber_g": 0.0,
+        "sodium_mg": 142.0
+      },
+      "conversion": {
+        "unit": "portion",
+        "reference_quantity": 1,
+        "reference_grams": 50.0,
+        "fdc_portion_id": 88374,
+        "description": "One large raw egg, edible portion"
+      }
+    },
+    {
+      "food_id": "F015",
+      "fdc_id": 171077,
+      "source_label": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 120.0,
+        "protein_g": 22.5,
+        "fat_g": 2.62,
+        "carbohydrate_g": 0.0,
+        "fiber_g": 0.0,
+        "sodium_mg": 45.0
+      }
+    },
+    {
+      "food_id": "F016",
+      "fdc_id": 172430,
+      "source_label": "Peanuts, all types, raw",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 567.0,
+        "protein_g": 25.8,
+        "fat_g": 49.24,
+        "carbohydrate_g": 16.13,
+        "fiber_g": 8.5,
+        "sodium_mg": 18.0
+      }
+    },
+    {
+      "food_id": "F017",
+      "fdc_id": 170150,
+      "source_label": "Seeds, sesame seeds, whole, dried",
+      "form": "dry",
+      "per_100_g": {
+        "energy_kcal": 573.0,
+        "protein_g": 17.73,
+        "fat_g": 49.67,
+        "carbohydrate_g": 23.45,
+        "fiber_g": 11.8,
+        "sodium_mg": 11.0
+      }
+    },
+    {
+      "food_id": "F019",
+      "fdc_id": 170026,
+      "source_label": "Potatoes, flesh and skin, raw",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 77.0,
+        "protein_g": 2.05,
+        "fat_g": 0.09,
+        "carbohydrate_g": 17.49,
+        "fiber_g": 2.1,
+        "sodium_mg": 6.0
+      }
+    },
+    {
+      "food_id": "F020",
+      "fdc_id": 170000,
+      "source_label": "Onions, raw",
+      "form": "raw",
+      "per_100_g": {
+        "energy_kcal": 40.0,
+        "protein_g": 1.1,
+        "fat_g": 0.1,
+        "carbohydrate_g": 9.34,
+        "fiber_g": 1.7,
+        "sodium_mg": 4.0
+      }
+    }
+  ]
+}

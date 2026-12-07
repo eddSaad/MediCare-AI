@@ -1,0 +1,73 @@
+{
+  "knowledge_version": "1.1",
+  "language": "fr",
+  "population": "general_adult",
+  "review_status": "source_checked_professional_review_pending",
+  "sources": [
+    {
+      "source_id": "WHO_HEALTHY_DIET",
+      "title": "Healthy diet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "publisher": "Organisation mondiale de la Santé",
+      "retrieved_on": "2026-12-07",
+      "reuse_policy_url": "https://www.who.int/about/policies/publishing/copyright"
+    },
+    {
+      "source_id": "WHO_FAO_HEALTHY_DIETS",
+      "title": "What are healthy diets? Joint statement",
+      "url": "https://www.who.int/publications/i/item/9789240101876",
+      "publisher": "Organisation mondiale de la Santé et FAO",
+      "retrieved_on": "2026-12-07",
+      "reuse_policy_url": "https://www.who.int/about/policies/publishing/copyright"
+    },
+    {
+      "source_id": "FDA_FOOD_ALLERGIES",
+      "title": "Food Allergies",
+      "url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies",
+      "publisher": "U.S. Food and Drug Administration",
+      "retrieved_on": "2026-12-07",
+      "reuse_policy_url": "https://www.fda.gov/about-fda/about-website/website-policies"
+    }
+  ],
+  "cards": [
+    {
+      "card_id": "PREVENTION_VARIETY",
+      "source_id": "WHO_HEALTHY_DIET",
+      "topic": "prevention",
+      "search_terms": ["prévention", "diversité", "variété", "équilibre", "légumineuses"],
+      "text_fr": "Variez les fruits, légumes, légumineuses et céréales complètes dans les repas de la semaine, selon vos contraintes.",
+      "requires_clear_screening": true,
+      "requires_no_declared_allergies": true
+    },
+    {
+      "card_id": "PREVENTION_LESS_PROCESSED",
+      "source_id": "WHO_HEALTHY_DIET",
+      "topic": "prevention",
+      "search_terms": ["prévention", "équilibre", "peu transformés", "sel", "sucres libres"],
+      "text_fr": "Privilégiez les aliments peu transformés et limitez les produits riches en sel ou en sucres libres."
+    },
+    {
+      "card_id": "VEGETARIAN_DIVERSITY",
+      "source_id": "WHO_HEALTHY_DIET",
+      "topic": "vegetarian",
+      "search_terms": ["végétarien", "végétalien", "végétal", "protéines végétales", "légumineuses"],
+      "text_fr": "Pour varier les sources végétales de protéines, alternez les légumineuses et les autres aliments végétaux compatibles avec vos préférences.",
+      "requires_clear_screening": true,
+      "requires_no_declared_allergies": true
+    },
+    {
+      "card_id": "BUDGET_LOCAL",
+      "source_id": "WHO_FAO_HEALTHY_DIETS",
+      "topic": "budget",
+      "search_terms": ["budget", "choix locaux", "disponibilité", "abordable", "prix"],
+      "text_fr": "Adaptez vos choix aux aliments disponibles près de chez vous et à vos habitudes. Comparez les options compatibles avec votre budget."
+    },
+    {
+      "card_id": "ALLERGY_LABELS",
+      "source_id": "FDA_FOOD_ALLERGIES",
+      "topic": "allergy",
+      "search_terms": ["allergie", "allergène", "étiquette", "composition", "contact croisé"],
+      "text_fr": "Vérifiez la liste des ingrédients et les mentions de contact croisé. Si la composition est incertaine, demandez des précisions au fabricant ou au préparateur."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "request_id": "demo-001",
+  "data_mode": "synthetic",
+  "language": "fr",
+  "plan_type": "weekly",
+  "patient": {
+    "age": 42,
+    "gender": "MALE",
+    "height_cm": 175,
+    "weight_kg": 85,
+    "bmi": 27.76
+  },
+  "assessment": {
+    "source": "synthetic",
+    "preview": false,
+    "risk_label": "MEDIUM",
+    "probability": 0.64,
+    "model_name": "fixture",
+    "model_version": "demo-v1",
+    "assessed_at": "2026-12-07T00:00:00Z"
+  },
+  "nutrition_profile": {
+    "objectives": ["BALANCED", "PREVENTION"],
+    "allergy_status": "DECLARED",
+    "allergies": ["PEANUT"],
+    "dietary_restrictions": ["HALAL"],
+    "disliked_foods": [],
+    "budget_level": "LOW",
+    "budget_mad": null,
+    "cuisine": "moroccan",
+    "cooking_time_minutes": 30,
+    "meals_per_day": 3,
+    "screening": {
+      "diagnosed_diabetes": "no",
+      "pregnancy": "no",
+      "kidney_disease": "no",
+      "eating_disorder": "no",
+      "hypoglycemia_risk_medication": "no",
+      "concerning_symptoms": "no",
+      "other_medical_condition": "no"
+    }
+  }
+}

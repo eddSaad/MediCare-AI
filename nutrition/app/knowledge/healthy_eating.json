@@ -1,0 +1,40 @@
+{
+  "knowledge_version": "1.0",
+  "language": "fr",
+  "population": "general_adult",
+  "review_status": "awaiting_professional_review",
+  "sources": [
+    {
+      "source_id": "WHO_HEALTHY_DIET",
+      "title": "Healthy diet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "publisher": "Organisation mondiale de la Santé"
+    },
+    {
+      "source_id": "WHO_FAO_HEALTHY_DIETS",
+      "title": "What are healthy diets? Joint statement",
+      "url": "https://www.who.int/publications/i/item/9789240101876",
+      "publisher": "Organisation mondiale de la Santé et Organisation des Nations Unies pour l’alimentation et l’agriculture"
+    }
+  ],
+  "advice": [
+    {
+      "advice_id": "VARIETY",
+      "source_id": "WHO_HEALTHY_DIET",
+      "tags": ["variety", "balanced_eating"],
+      "text_fr": "Variez les aliments au fil de la semaine, notamment les légumes, les fruits, les légumineuses et les céréales complètes."
+    },
+    {
+      "advice_id": "MINIMALLY_PROCESSED",
+      "source_id": "WHO_HEALTHY_DIET",
+      "tags": ["minimally_processed", "balanced_eating"],
+      "text_fr": "Pour les repas courants, privilégiez des aliments peu transformés et limitez les produits riches en sel ou en sucres libres."
+    },
+    {
+      "advice_id": "LOCAL_CHOICES",
+      "source_id": "WHO_FAO_HEALTHY_DIETS",
+      "tags": ["local_food", "variety"],
+      "text_fr": "Choisissez des aliments variés disponibles près de chez vous, en tenant compte de vos préférences et de vos habitudes culinaires."
+    }
+  ]
+}
