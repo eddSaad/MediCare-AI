@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§24–26 for T10 |
-| Active milestone | M4 · T12 — Typed Spring-to-Nutrition client ready for Windows verification. Assessment ownership and public endpoint wiring follow in the next batch. |
+| Specification | Nutrition cahier des charges V1.0, §§11, 15, 21 and 27 for T12 |
+| Active milestone | M4 · T12 — Typed client validated on Windows. Authenticated synthetic demo route ready for acceptance. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -72,6 +72,11 @@
 - T12 transport adds `NutritionRequest`, `NutritionResponse`, `NutritionProperties` and `NutritionClient` under `backend/src/main/java/com/medicare/backend/nutrition/`. Request and response records map Python snake_case and preserve timestamp, enum, nutrient and provenance fields. The client validates correlation, result status and basic plan shape. The updated configuration defaults the client off and sets a 2 s connect and 65 s read timeout. Real-mode and remote-assessment requests are blocked before transport. Provider error bodies are replaced by sanitized API errors.
 - T12 test evidence includes an actual Python-generated response fixture, a loopback HTTP contract suite and an isolated live Java-to-FastAPI check. The live check returned a valid seven-day mock result. The reference Maven suite passed 17 tests on JDK 21, including 15 client tests and two existing Spring tests. The package adds no third-party Maven dependency.
 
+- T12 workstation verification. On 2026-12-07, the Maven Wrapper passed all 17 tests on Windows with Java 21.0.8, including 15 Nutrition client tests and 2 assessment flow tests. Transport batch committed locally as `9b5c8ff`.
+- T12 route batch adds `NutritionController`, `NutritionDemoService`, `NutritionDemoRequest`, `NutritionDemoResponse` and `NutritionDemoFlowTest`. With `NUTRITION_ENABLED=true`, authenticated callers can send `POST /api/nutrition/demo/recommend` with `assessmentId` and `planType` (`advice`, `daily`, `weekly`). Spring checks that the account is active with `CurrentUser.get()` and uses `getMyAssessment()` to enforce ownership. Missing and foreign assessments return the same 404. Spring uses the assessment as an authorization check and sends a fixed synthetic scenario with a fresh timestamp and opaque request ID to FastAPI. The response is camelCase, identifies itself as synthetic and unsaved, and excludes calculations reserved for the full diet-plan DTO.
+- T12 route safety boundary. The caller supplies neither patient fields nor a data-mode flag. The static risk assessment remains a preview. The demo does not read or send its health record, demographics, risk score or identifiers. The route is absent when Nutrition is disabled. The eventual `/api/nutrition/plans` route needs the profile and persistence work in T13.
+- T12 route verification. The isolated live Spring-to-FastAPI run accepted advice, daily and weekly with HTTP 200 and returned HTTP 404 for a different user's assessment. These produced `GENERAL_ONLY` and zero days, `VALID` and one day, and `VALID` and seven days, respectively. The reference suite passed all 24 tests on JDK 21 using the JUnit Platform Console. The seven route tests cover the valid owner flow, foreign or absent assessment, guest, invalid ID, disabled account and sanitized downstream failure.
+
 ### Integration dependencies
 
 - DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
@@ -80,5 +85,6 @@
 
 ### Next action
 
-1. Run the typed transport batch with the Maven Wrapper on Windows.
-2. Continue T12 with authenticated assessment lookup through the existing owner-checked service and a synthetic-only end-to-end route test. Persistence follows at T13, then frontend at T14 and T15.
+1. Apply the T12 route batch and run `backend/mvnw.cmd test` on Windows. Expected 24 tests.
+2. Smoke-test the authenticated route against the running FastAPI mock with synthetic accounts and an owned assessment. Verify HTTP 200, `syntheticDemo: true`, `saved: false` and the requested number of days.
+3. After T12 acceptance, proceed to T13 for the nutrition profile, plan creation and owner-scoped PostgreSQL persistence, then T14–T15 for the frontend.
