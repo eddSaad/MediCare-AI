@@ -6,4 +6,6 @@ pydantic
 python-multipart
 httpx
 requests
-boto3  
+boto3
+scikit-learn==1.6.1
+joblib
