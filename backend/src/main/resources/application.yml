@@ -32,3 +32,10 @@ ml:
   base-url: ${ML_BASE_URL:http://localhost:8000}
   predict-path: /predict
   timeout: 10s
+
+# Standalone synthetic Nutrition service
+nutrition:
+  enabled: ${NUTRITION_ENABLED:false}
+  base-url: ${NUTRITION_BASE_URL:http://127.0.0.1:8001}
+  connect-timeout: ${NUTRITION_CONNECT_TIMEOUT:2s}
+  read-timeout: ${NUTRITION_READ_TIMEOUT:65s}

@@ -5,7 +5,7 @@
 | Item | State |
 | --- | --- |
 | Specification | Nutrition cahier des charges V1.0, §§24–26 for T10 |
-| Active milestone | M3 · T10 — Standalone acceptance passed. Local commit pending. |
+| Active milestone | M4 · T12 — Typed Spring-to-Nutrition client ready for Windows verification. Assessment ownership and public endpoint wiring follow in the next batch. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -16,7 +16,8 @@
 | T07 · M2 | Windows and live synthetic Gemini checks passed. Local commit `be594ad` on `local/nutrition-t02`. |
 | T08 · M3 | 174 tests passed on Windows. Local commit `c493845` on `local/nutrition-t02`. |
 | T09 · M3 | Local commit `cecbe38` on `local/nutrition-t02`. The full 184-test Windows suite was reconfirmed in T10. |
-| Later work | T11 integration awaits the platform merge. Checked on 2026-12-07: integration remained 9 ahead and 2 behind. |
+| T10 · M3 | Standalone acceptance complete at local commit `85ba519`. Upstream PR #1 head `1da8cd5` merged into `feature/integration` at `74964e0`. |
+| T11 · M4 | Integration working base verified at `74964e0`. The separate platform-to-main merge remains pending. |
 
 ### Implementation and evidence
 
@@ -65,13 +66,19 @@
 - T10 reference run on Python 3.11.18 passed 184 pytest cases and 13 live Uvicorn HTTP checks. Reference mock p95 was 3.80 ms daily, 5.50 ms weekly and 1.75 ms advice. These are host measurements. The previously verified T07 live Gemini result remains the evidence for one external synthetic call.
 - T10 workstation acceptance. Windows reported `184 passed in 8.52s`. Docker Desktop built `medicare-nutrition:t10` in 35.6 s, with image manifest-list digest `sha256:db7a8d190e50cb24e2f63286af8c64c12aa76baaa3d57d5b44f5965aa621e52b`. The container became healthy and passed all 13 HTTP checks. Docker p95 was 36.53 ms daily, 39.04 ms weekly and 5.96 ms advice across 10 sequential loopback samples per mode. The full evidence and scope are recorded in `docs/nutrition-acceptance.md`.
 
+- Post-merge verification. GitHub PR #1 merged the standalone service into `feature/integration`. The merged snapshot passed all 184 Python tests. The branch now contains Nutrition, the Spring Boot backend, the Next.js frontend and the relocated ML service. [PR #1](https://github.com/eddSaad/MediCare-AI/pull/1)
+- Spring baseline at `74964e0`. The Maven Wrapper passed both `AssessmentFlowTest` tests with JDK 21 and the in-memory H2 test profile in the reference environment. The Windows workstation also passed both baseline tests.
+
+- T12 transport adds `NutritionRequest`, `NutritionResponse`, `NutritionProperties` and `NutritionClient` under `backend/src/main/java/com/medicare/backend/nutrition/`. Request and response records map Python snake_case and preserve timestamp, enum, nutrient and provenance fields. The client validates correlation, result status and basic plan shape. The updated configuration defaults the client off and sets a 2 s connect and 65 s read timeout. Real-mode and remote-assessment requests are blocked before transport. Provider error bodies are replaced by sanitized API errors.
+- T12 test evidence includes an actual Python-generated response fixture, a loopback HTTP contract suite and an isolated live Java-to-FastAPI check. The live check returned a valid seven-day mock result. The reference Maven suite passed 17 tests on JDK 21, including 15 client tests and two existing Spring tests. The package adds no third-party Maven dependency.
+
 ### Integration dependencies
 
-- DEP-01 / T11 — Saad's platform merge is pending. Work from an independent local folder and import `nutrition/` plus the two named docs after inspecting the merged tree.
+- DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
 - DEP-02 / ML team — `main` now defines `POST /api/v1/predictions/diabetes`. Spring on the integration branch is configured for `/predict` and defaults to `ML_MODE=static`. Check route, request and response wire compatibility and live model availability after merge. The main ML source reports lower-case labels and Spring normalizes their case. The deployed model artifact and score semantics still need team confirmation. Preserve the training script and new ML changes when checking the merged tree.
 - DEP-03–DEP-07 remain as recorded in the specification. T02 has no external service dependency.
 
 ### Next action
 
-1. Commit the passing T10 acceptance runner and workstation report locally. Record the SHA when available.
-2. Recheck the platform merge before T11 and prepare the clean contribution branch from merged upstream main.
+1. Run the typed transport batch with the Maven Wrapper on Windows.
+2. Continue T12 with authenticated assessment lookup through the existing owner-checked service and a synthetic-only end-to-end route test. Persistence follows at T13, then frontend at T14 and T15.
