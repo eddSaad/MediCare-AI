@@ -27,13 +27,17 @@ public record NutritionDemoResponse(
     public record Ingredient(String foodId, String label, double quantity, String unit) {}
 
     public static NutritionDemoResponse from(NutritionResponse response) {
+        return from(response, false);
+    }
+
+    public static NutritionDemoResponse from(NutritionResponse response, boolean saved) {
         List<Day> days = response.days().stream()
                 .map(day -> new Day(day.day(), day.meals().stream()
                         .map(NutritionDemoResponse::toMeal)
                         .toList()))
                 .toList();
         return new NutritionDemoResponse(
-                true, false, response.requestId(), response.planType(), response.status(),
+                true, saved, response.requestId(), response.planType(), response.status(),
                 response.metadata().provider(), response.recommendations(), response.warnings(),
                 response.sourceIds(), response.reasonCodes(), response.message(), days
         );

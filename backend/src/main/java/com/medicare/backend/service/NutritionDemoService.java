@@ -7,6 +7,8 @@ import com.medicare.backend.entity.enums.RiskLabel;
 import com.medicare.backend.nutrition.NutritionClient;
 import com.medicare.backend.nutrition.NutritionRequest;
 import com.medicare.backend.nutrition.NutritionRequest.Answer;
+import com.medicare.backend.nutrition.NutritionRequest.PlanType;
+import com.medicare.backend.nutrition.NutritionResponse;
 import com.medicare.backend.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,7 +31,10 @@ public class NutritionDemoService {
         currentUser.get();
         // Reuse the authenticated owner lookup. Its result stays inside Spring.
         assessments.getMyAssessment(input.assessmentId());
+        return NutritionDemoResponse.from(recommendFixture(input.planType()));
+    }
 
+    NutritionResponse recommendFixture(PlanType planType) {
         var patient = new NutritionRequest.Patient(42, Gender.MALE, 175.0, 85.0, 27.76, null, null);
         var assessment = new NutritionRequest.Assessment(
                 NutritionRequest.AssessmentSource.SYNTHETIC, false, RiskLabel.MEDIUM, 0.64,
@@ -45,8 +50,8 @@ public class NutritionDemoService {
         );
         var request = new NutritionRequest(
                 "1.0", UUID.randomUUID().toString(), NutritionRequest.DataMode.SYNTHETIC,
-                "fr", input.planType(), patient, assessment, profile
+                "fr", planType, patient, assessment, profile
         );
-        return NutritionDemoResponse.from(client.recommend(request));
+        return client.recommend(request);
     }
 }

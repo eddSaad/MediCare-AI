@@ -5,7 +5,7 @@
 | Item | State |
 | --- | --- |
 | Specification | Nutrition cahier des charges V1.0, §§6, 12, 15, 16 and 27 for T13 |
-| Active milestone | M4 · T13 — Owner-scoped nutrition profile ready for workstation acceptance. Plan persistence follows. |
+| Active milestone | M4 · T13 — Profile validated on Windows. Synthetic plan persistence and history ready for workstation acceptance. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -84,6 +84,12 @@
 
 - T13 profile reference acceptance. JUnit on JDK 21 passed all 34 tests on H2. The 10 profile tests also passed against PostgreSQL 17.12 after applying the SQL migration to an isolated reference schema. Both database runs verified that the profile is stored as a JSON object and that concurrent first writes return one success and one version conflict.
 
+- T13 profile workstation acceptance. On 2026-12-07, the Maven Wrapper passed all 34 tests on Windows, including all 10 nutrition profile tests. The profile batch was committed on the integration worktree as the third local commit.
+- T13 plan batch implements FR-09 and the synthetic path for FR-17/FR-18. `NutritionPlanController` exposes creation, paginated owner history, detail and deletion. `NutritionPlanService` calls the existing synthetic generator outside a database transaction. `NutritionPlanStore` checks the selected assessment and profile revision, then checks again under the account lock before writing. Plans are immutable, are marked stale on a later profile revision, and store only valid complete outputs. Advice, referral and failing calls leave no row. Actual patient and profile contents remain outside the generated fixture.
+- T13 plans use `DietPlan`, `DietPlanRepository`, and `backend/db/migrations/V002__create_diet_plans.sql`. The PostgreSQL table stores the validated engine reply as JSONB and has owner and assessment indexes. Account deletion cascades. Assessment deletion clears the optional reference. Public DTOs expose the saved summary, synthetic result and provenance. The full nutrient estimates remain in the engine payload for later exposure.
+
+- T13 plan reference acceptance. The Maven Wrapper passed 42 tests on Java 21 with H2, and all eight plan tests passed separately on PostgreSQL 17.12 after applying both migrations to the reference schema. A live Spring-to-FastAPI mock run returned 200 for unsaved advice, 201 with seven days for a weekly plan, 200 for owner history and detail, 404 for a foreign detail request, and 204 after deletion.
+
 ### Integration dependencies
 
 - DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
@@ -92,5 +98,5 @@
 
 ### Next action
 
-1. Apply the T13 profile batch and run `backend/mvnw.cmd test` on Windows. Expected 34 tests.
-2. Continue T13 with the `DietPlan` entity, the synthetic plan creation route and owner-scoped history and deletion. Keep the assessment preview and production model boundary explicit.
+1. Apply the T13 plan batch and run `backend/mvnw.cmd test` on Windows. Expected 42 tests.
+2. After T13 acceptance, continue with T14 and T15 for Next.js integration and verify the full synthetic workflow from a browser.

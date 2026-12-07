@@ -111,3 +111,20 @@ Example PUT body with synthetic data:
 The preferences and screening fields are replaced together. Language defaults to `fr`. An optional daily budget in MAD must be positive, with up to eight integer digits and two decimal places. Screening uses explicit `yes`, `no` and `unknown`, and a saved profile does not imply eligibility for a personalized plan. The Python engine remains responsible for checking supported catalogue codes and the safety conditions for generation.
 
 The PostgreSQL migration is `backend/db/migrations/V001__create_nutrition_profiles.sql`. It applies once to an existing schema that already has `users`, before starting the updated application when using migration-managed schema. The repository has no automatic migration runner at this point. H2 tests create their own schema from the JPA mapping. The unique owner key and `ON DELETE CASCADE` enforce profile ownership cardinality and cleanup when the account is deleted.
+
+## Saved synthetic plans
+
+These endpoints use the active account from the bearer token. `POST /api/nutrition/plans` requires the synthetic engine to be enabled in Spring and FastAPI. History remains readable when generation is disabled.
+
+| Request | Result |
+| --- | --- |
+| POST /api/nutrition/plans | Body `{"assessmentId":123,"planType":"daily","profileVersion":1}`. Returns 201 with a Location header for a saved daily or weekly plan, or 200 with `plan: null` for advice or referral. |
+| GET /api/nutrition/plans?page=0&size=20 | 200 with `items`, `page`, `size`, `totalItems` and `totalPages`. Newest first with ID as a tie-breaker. Size 1–100. |
+| GET /api/nutrition/plans/{id} | 200 with the saved summary, recommendation and provenance. |
+| DELETE /api/nutrition/plans/{id} | 204 for an owned plan. Missing and foreign IDs return the same 404 for both detail and deletion. |
+
+Creation checks the assessment and current saved profile before calling FastAPI. A missing profile or a stale profile version returns 409. Spring repeats the account, owner and version checks before saving. Generated plans record the profile revision observed at request time. The revision serves as a concurrency check only. Generation uses the fixed synthetic scenario, independently of the risk assessment and stored profile values. Every saved output is therefore marked `syntheticDemo: true`. A later profile edit makes prior plans stale, including edits unrelated to safety.
+
+Only valid complete plans are stored. A failed call, advice or referral produces no history row. The stored JSONB result is immutable and retains the validated engine payload and source metadata. The public demo projection exposes meals, portions and provenance, while nutrient estimates remain in the persisted engine payload. The current implementation does not provide an idempotency key, so a second successful creation is a distinct plan.
+
+Apply `backend/db/migrations/V002__create_diet_plans.sql` after the account and assessment tables and the profile migration exist. The owner foreign key cascades on account deletion. The assessment foreign key is nullable and clears the reference if that assessment is deleted. Deleting a plan does not remove its assessment.
