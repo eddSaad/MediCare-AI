@@ -1,0 +1,67 @@
+# Nutrition HTTP contract v1.0
+
+Internal endpoint: `POST /api/v1/nutrition/recommend`. Send the versioned JSON request with `Content-Type: application/json`. In development, inspect the request, status-discriminated success response and errors at `/openapi.json` or `/docs`.
+
+| HTTP status | Body | T06 behavior |
+| --- | --- | --- |
+| 200 | `VALID`, `GENERAL_ONLY` or `REFERRED`, selected by `status` | Returned by the enabled synthetic demo. |
+| 422 | `error.code = validation_error` and field details | Returned for invalid input. Details omit original values and unknown field names. |
+| 502 | `error.code = nutrition_invalid_output` | Returned when the mock or injected provider output fails validation. |
+| 503 | `error.code = nutrition_unavailable` | Returned when the demo is disabled or the provider is unavailable. |
+| 504 | `error.code = nutrition_timeout` | Returned when a provider attempt exceeds the configured timeout. |
+
+The executable example request is `nutrition/tests/fixtures/recommendation_request.json`. `GET /health` reports process health. A healthy process can still return 503 from `/recommend` while the demo is disabled.
+
+## Run the synthetic mock demo
+
+From `nutrition/` in PowerShell, opt in for the current terminal and start Uvicorn.
+
+```powershell
+$env:SYNTHETIC_DEMO_ENABLED = 'true'
+$env:SYNTHETIC_DATA_ONLY = 'true'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+In a second PowerShell terminal, also in `nutrition/`, load the synthetic fixture and refresh its synthetic timestamp.
+
+```powershell
+$payload = Get-Content .\tests\fixtures\recommendation_request.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$payload.assessment.assessed_at = [DateTime]::UtcNow.ToString('o')
+$result = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8001/api/v1/nutrition/recommend' -ContentType 'application/json' -Body ($payload | ConvertTo-Json -Depth 20)
+$result.status
+$result.metadata.provider
+$result.days.Count
+```
+
+The weekly fixture should print `VALID`, `mock`, and `7`. Leave the service bound to loopback for the local demo. Stop Uvicorn when finished.
+
+The mock generates deterministic sample portions without networking. It receives eligible food IDs, permitted units and schedule dimensions. Screening and referral run first. General advice uses the static source-linked draft cards. The server validates draft shape and ingredient membership, fills in catalogue labels, and omits nutrient values. Runtime settings must explicitly enable the demo and keep `SYNTHETIC_DATA_ONLY=true`. The seven-day freshness setting governs synthetic assessments only. This implementation rejects requests marked `real`; the mode field alone cannot verify that input is genuinely synthetic. Future external-provider integration requires a trusted synthetic-data control.
+
+## Spring to Python mapping for T12
+
+Build the request in Spring from the selected assessment and its recorded health snapshot. Keep user ownership checks and storage in Spring.
+
+| Spring source | Python field |
+| --- | --- |
+| `healthRecord.age`, `healthRecord.gender` | `patient.age`, `patient.gender`. |
+| `healthRecord.heightCm`, `healthRecord.weightKg`, `healthRecord.bmi` | `patient.height_cm`, `patient.weight_kg`, `patient.bmi`. Python recalculates BMI from the two measurements when available. |
+| `healthRecord.hba1c`, `healthRecord.fastingGlucose` | `patient.hba1c_percent`, `patient.fasting_glucose_mg_dl`. Preserve units and nulls. |
+| `AssessmentResponse.createdAt`, `preview` | `assessment.assessed_at` as an offset-aware ISO timestamp, `assessment.preview` as a JSON boolean. |
+| `AssessmentResponse.riskLabel`, `probability`, `modelName`, `modelVersion` | `assessment.risk_label`, `assessment.probability`, `assessment.model_name`, `assessment.model_version`. |
+| Trusted assessment provenance | `assessment.source`. Choose `static` for the placeholder, `remote` for verified real model provenance and `synthetic` for test fixtures. Use null if no assessment is available. |
+| Spring-generated correlation ID and configuration | `request_id`, `data_mode`. Spring supplies both. Runtime authorization decides whether the claimed mode is allowed before any provider is connected. |
+| User's selected plan and nutrition profile | `plan_type`, `nutrition_profile`. Map options to the documented wire values and preserve `unknown` screening answers. |
+
+Use the union discriminator to deserialize successful responses. Compare the response `request_id`, `schema_version`, `plan_type` and meal count with the submitted request before persistence. Keep error envelopes separate from successful results. Forward only fields defined by this contract. Clinical eligibility, catalogue verification, source verification and provider calls are separate implementation tasks.
+
+## Optional meal nutrient estimates
+
+On synthetic `VALID` plans, `days[].meals[].nutrients` can be an object. Preserve support for null for consumers of earlier prototype responses. The object carries `composition_version`, `status`, the documented and total ingredient counts, `coverage_fraction`, `sources`, `uncovered` and `totals`.
+
+| Status | Meaning | Totals |
+| --- | --- | --- |
+| `complete` | All ingredient entries have composition and a supported mass conversion. | The six named quantities in their explicit units. |
+| `partial` | At least one ingredient is covered and at least one is missing data. | Null. |
+| `unavailable` | No ingredient has both the composition and the conversion required. | Null. |
+
+`sources` identifies the FDC record, source form, gram weight and any food-specific conversion. Display totals with the source forms and coverage. An uncovered ingredient has a reason code such as `missing_composition` or `missing_conversion`. Coverage counts ingredient entries and does not describe mass coverage. A null total should display as unavailable rather than as zero. Advice and referral responses have no meals.
