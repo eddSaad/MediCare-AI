@@ -56,6 +56,8 @@ The PostgreSQL probe uses TCP so the final server must accept connections. Sprin
 
 If startup fails, run `docker compose -p medicare-t16 ps -a` and `docker compose -p medicare-t16 logs --tail=80 postgres nutrition backend frontend`. Stop the stack with `docker compose -p medicare-t16 down`. Changing the backend host port requires rebuilding the frontend because the public API URL is compiled into the browser bundle.
 
+For the reviewer workflow and evidence, see the [Nutrition demo guide](docs/nutrition-demo.md) and [platform acceptance](docs/nutrition-platform-acceptance.md).
+
 ## Run without Docker (development)
 
 ```bash

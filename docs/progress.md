@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§25 and 27 for T17 |
-| Active milestone | M6 · T17 — Automated platform acceptance prepared; live Compose run and PR preparation follow. |
+| Specification | Nutrition cahier des charges V1.0, §§27 and 28 for T18 |
+| Active milestone | M6 · T18 — Demo and review documentation ready. Local final diff, publication and team review pending. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -106,7 +106,10 @@
 
 - T16 workstation acceptance. On 2026-12-08, the user confirmed the four-service Compose Nutrition workflow working on Windows. T16 is the seventh local commit on the integration worktree.
 - T17 adds `nutrition/tools/run_platform_acceptance.py` and `docs/nutrition-platform-acceptance.md`. The 13 checks exercise two temporary synthetic accounts, profile and assessment ownership, unsaved advice, daily and weekly meal constraints, paginated history, stale-plan behavior and deletion. Both test accounts are cleaned up on success or failure.
-- T17 reference evidence. The Nutrition regression suite passed 184 tests, the offline provider probe returned a validated synthetic day, and the Next.js lint and production build passed. The acceptance runner passed its successful contract fixture and failed as expected for service unavailability and a forbidden ingredient, cleaning up both accounts on all paths. The new runner's result against the live Windows Compose stack and broader live Gemini evaluation are pending.
+- T17 reference evidence. The Nutrition regression suite passed 184 tests, the offline provider probe returned a validated synthetic day, and the Next.js lint and production build passed. The acceptance runner passed its successful contract fixture and failed as expected for service unavailability and a forbidden ingredient, cleaning up both accounts on all paths. The subsequent live Windows Compose result is recorded below. Broader live Gemini evaluation is pending.
+
+- T17 Compose acceptance. On 2026-12-08, all 13 platform acceptance checks passed on Windows, including ownership, plan generation, history, deletion and cleanup of both synthetic accounts. Both test accounts were deleted successfully. The report did not include a source commit. T17 is the eighth local commit on the integration worktree.
+- T18 adds the reviewer demo, evidence summary and review checklist in `docs/nutrition-demo.md`, linked from the root README. A read-only GitHub check confirmed `feature/integration` still points to `74964e0`. `main` and integration have diverged, so the Nutrition review targets the integration branch while the separate platform merge is pending.
 
 ### Integration dependencies
 
@@ -116,5 +119,6 @@
 
 ### Next action
 
-1. Run the T17 acceptance command against the healthy Windows Compose stack and record the JSON result and the browser checklist.
-2. Continue T18 with the PR preparation, review notes and remaining deployment dependencies.
+1. Commit the T18 documentation. Verify the local working tree and the whole diff relative to `origin/feature/integration`. Capture the candidate SHA for reviewers.
+2. Publish the feature branch and open a draft PR targeting `feature/integration` for team review. Recheck the target if the team integrates the platform into `main` before review.
+3. Continue T19 when the ML artifact, AWS deployment decisions and team access are available.
