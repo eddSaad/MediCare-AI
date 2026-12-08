@@ -1,0 +1,382 @@
+{
+  "catalog_version": "1.0",
+  "foods": [
+    {
+      "food_id": "F001",
+      "name_fr": "Pois chiches secs",
+      "synonyms": [
+        "pois chiches",
+        "pois chiches séchés"
+      ],
+      "category": "legume",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F002",
+      "name_fr": "Lentilles sèches",
+      "synonyms": [
+        "lentilles",
+        "lentilles vertes sèches"
+      ],
+      "category": "legume",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F003",
+      "name_fr": "Haricots blancs secs",
+      "synonyms": [
+        "haricots blancs",
+        "loubia sèche"
+      ],
+      "category": "legume",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F004",
+      "name_fr": "Semoule de blé dur nature",
+      "synonyms": [
+        "semoule de blé",
+        "semoule pour couscous"
+      ],
+      "category": "grain",
+      "allergens": [
+        "WHEAT"
+      ],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F005",
+      "name_fr": "Riz complet nature",
+      "synonyms": [
+        "riz brun",
+        "riz complet"
+      ],
+      "category": "grain",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F006",
+      "name_fr": "Tomate fraîche",
+      "synonyms": [
+        "tomate",
+        "tomates"
+      ],
+      "category": "vegetable",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F007",
+      "name_fr": "Carotte fraîche",
+      "synonyms": [
+        "carotte",
+        "carottes"
+      ],
+      "category": "vegetable",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F008",
+      "name_fr": "Courgette fraîche",
+      "synonyms": [
+        "courgette",
+        "courgettes"
+      ],
+      "category": "vegetable",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F009",
+      "name_fr": "Orange fraîche",
+      "synonyms": [
+        "orange",
+        "oranges"
+      ],
+      "category": "fruit",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F010",
+      "name_fr": "Pomme fraîche",
+      "synonyms": [
+        "pomme",
+        "pommes"
+      ],
+      "category": "fruit",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F011",
+      "name_fr": "Huile d’olive nature",
+      "synonyms": [
+        "huile d'olive",
+        "huile olive"
+      ],
+      "category": "fat",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "ml"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F012",
+      "name_fr": "Sardines fraîches nature",
+      "synonyms": [
+        "sardine",
+        "sardines"
+      ],
+      "category": "fish",
+      "allergens": [
+        "FISH"
+      ],
+      "vegetarian": false,
+      "vegan": false,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F013",
+      "name_fr": "Œuf de poule",
+      "synonyms": [
+        "œuf",
+        "oeuf",
+        "œufs"
+      ],
+      "category": "egg",
+      "allergens": [
+        "EGG"
+      ],
+      "vegetarian": true,
+      "vegan": false,
+      "halal_status": "candidate",
+      "units": [
+        "portion"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F014",
+      "name_fr": "Yaourt nature au lait de vache",
+      "synonyms": [
+        "yaourt nature",
+        "yogourt nature"
+      ],
+      "category": "dairy",
+      "allergens": [
+        "MILK"
+      ],
+      "vegetarian": true,
+      "vegan": false,
+      "halal_status": "requires_verification",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F015",
+      "name_fr": "Blanc de poulet nature",
+      "synonyms": [
+        "filet de poulet",
+        "blanc de poulet"
+      ],
+      "category": "meat",
+      "allergens": [],
+      "vegetarian": false,
+      "vegan": false,
+      "halal_status": "requires_verification",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F016",
+      "name_fr": "Arachides nature",
+      "synonyms": [
+        "cacahuète",
+        "cacahuètes",
+        "arachide"
+      ],
+      "category": "nut_or_seed",
+      "allergens": [
+        "PEANUT"
+      ],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F017",
+      "name_fr": "Graines de sésame nature",
+      "synonyms": [
+        "sésame",
+        "graines de sesame",
+        "sésame en graines"
+      ],
+      "category": "nut_or_seed",
+      "allergens": [
+        "SESAME"
+      ],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "variable",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F018",
+      "name_fr": "Amandes nature",
+      "synonyms": [
+        "amande",
+        "amandes"
+      ],
+      "category": "nut_or_seed",
+      "allergens": [
+        "TREE_NUT"
+      ],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "variable"
+    },
+    {
+      "food_id": "F019",
+      "name_fr": "Pommes de terre fraîches",
+      "synonyms": [
+        "pomme de terre",
+        "patate"
+      ],
+      "category": "vegetable",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    },
+    {
+      "food_id": "F020",
+      "name_fr": "Oignon frais",
+      "synonyms": [
+        "oignon",
+        "oignons"
+      ],
+      "category": "vegetable",
+      "allergens": [],
+      "vegetarian": true,
+      "vegan": true,
+      "halal_status": "candidate",
+      "units": [
+        "g"
+      ],
+      "availability_ma": "common",
+      "budget_band": "lower_cost_candidate"
+    }
+  ]
+}

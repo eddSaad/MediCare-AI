@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: medicare-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/medicare}
+    username: ${DB_USER:medicare}
+    password: ${DB_PASSWORD:medicare}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: ${PORT:8080}
+
+app:
+  jwt:
+    # Must be at least 32 characters (HS256). Override in every real environment.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-please-32chars-min}
+    expiration: 24h
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
+  # First administrator, created at startup if missing
+  admin:
+    email: ${ADMIN_EMAIL:admin@medicare.ma}
+    password: ${ADMIN_PASSWORD:Admin12345}
+
+# ML model service (see ml/ and the prediction contract)
+ml:
+  # static = placeholder that always answers 0.0, remote = call the FastAPI model service
+  mode: ${ML_MODE:static}
+  base-url: ${ML_BASE_URL:http://localhost:8000}
+  predict-path: ${ML_PREDICT_PATH:/api/v1/predictions/diabetes}
+  timeout: 10s
+
+# Standalone synthetic Nutrition service
+nutrition:
+  enabled: ${NUTRITION_ENABLED:false}
+  base-url: ${NUTRITION_BASE_URL:http://127.0.0.1:8001}
+  connect-timeout: ${NUTRITION_CONNECT_TIMEOUT:2s}
+  read-timeout: ${NUTRITION_READ_TIMEOUT:65s}

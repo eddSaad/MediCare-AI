@@ -1,10 +1,10 @@
-venv/
-__pycache__/
-*.pyc
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Secrets
 .env
-.ipynb_checkpoints/
-data/
-models/
-schema.md
-notes/
-graphs/
+.env.local

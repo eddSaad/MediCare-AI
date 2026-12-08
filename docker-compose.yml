@@ -1,0 +1,106 @@
+# Whole platform: PostgreSQL + Spring Boot + Next.js + private Nutrition.
+#   docker compose up --build        -> http://localhost:3000
+# Settings can be overridden in a .env file next to this one (see .env.example).
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: medicare
+      POSTGRES_USER: medicare
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-medicare}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # A TCP probe waits for the final server after first-run initialization.
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/medicare
+      DB_USER: medicare
+      DB_PASSWORD: ${DB_PASSWORD:-medicare}
+      JWT_SECRET: ${JWT_SECRET:-docker-dev-secret-change-me-32-characters}
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@medicare.ma}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
+      # static = placeholder model (0.0); remote = call the ML service at ML_BASE_URL
+      ML_MODE: ${ML_MODE:-static}
+      ML_BASE_URL: ${ML_BASE_URL:-http://host.docker.internal:8000}
+      NUTRITION_ENABLED: ${NUTRITION_ENABLED:-false}
+      NUTRITION_BASE_URL: http://nutrition:8001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    networks:
+      - default
+      - nutrition-private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nutrition:
+        condition: service_healthy
+    healthcheck:
+      # An anonymous request must reach Spring Security and receive 401.
+      test:
+        - CMD-SHELL
+        - >-
+          bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf "GET /api/account HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3;
+          read -r protocol status rest <&3;
+          [[ "$$protocol" == HTTP/* && "$$status" == 401 ]]'
+      interval: 5s
+      timeout: 4s
+      start_period: 60s
+      retries: 12
+
+  nutrition:
+    build: ./nutrition
+    environment:
+      LLM_PROVIDER: mock
+      SYNTHETIC_DEMO_ENABLED: ${NUTRITION_ENABLED:-false}
+      SYNTHETIC_DATA_ONLY: "true"
+    networks:
+      - nutrition-private
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Called from the browser, so it is the backend's address on the host
+        NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8080}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:3000/login", {signal: AbortSignal.timeout(2500)})
+          .then(response => { if (!response.ok) process.exitCode = 1; })
+          .catch(() => { process.exitCode = 1; });
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 12
+
+networks:
+  nutrition-private:
+    internal: true
+
+volumes:
+  postgres-data:
