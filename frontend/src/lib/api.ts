@@ -1,6 +1,7 @@
 import type {
   AdminStats, AdminUser, Assessment, AssessmentPrefill, AssessmentRequest, AuthResponse, ErrorDetail,
-  HealthRecord, LabTest, LabTestRequest, Page, Profile, ProfileRequest, Role, User,
+  HealthRecord, LabTest, LabTestRequest, NutritionPlanPage, NutritionPlanResult, NutritionPlanType,
+  NutritionProfile, NutritionProfileData, Page, Profile, ProfileRequest, Role, User,
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -79,6 +80,18 @@ export const accountApi = {
 export const profileApi = {
   get: () => get<Profile>("/api/profile"),
   update: (profile: ProfileRequest) => send<Profile>("PUT", "/api/profile", profile),
+};
+
+export const nutritionApi = {
+  getProfile: () => get<NutritionProfile>("/api/nutrition/profile"),
+  updateProfile: (version: number, profile: NutritionProfileData) =>
+    send<NutritionProfile>("PUT", "/api/nutrition/profile", { version, profile }),
+  generate: (assessmentId: number, planType: NutritionPlanType, profileVersion: number) =>
+    send<NutritionPlanResult>("POST", "/api/nutrition/plans", { assessmentId, planType, profileVersion }),
+  listPlans: (page: number, size = 10) =>
+    get<NutritionPlanPage>(`/api/nutrition/plans?page=${page}&size=${size}`),
+  getPlan: (id: number) => get<NutritionPlanResult>(`/api/nutrition/plans/${id}`),
+  deletePlan: (id: number) => send<void>("DELETE", `/api/nutrition/plans/${id}`),
 };
 
 export const assessmentApi = {

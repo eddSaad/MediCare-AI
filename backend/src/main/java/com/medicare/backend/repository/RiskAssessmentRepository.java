@@ -20,6 +20,8 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, 
     @EntityGraph(attributePaths = "healthRecord")
     Optional<RiskAssessment> findByIdAndUserId(Long id, Long userId);
 
+    boolean existsByIdAndUserId(Long id, Long userId);
+
     long countByModelName(String modelName);
 
     long countByRiskLabelAndModelNameNot(RiskLabel riskLabel, String modelName);

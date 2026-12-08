@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§24–26 for T10 |
-| Active milestone | M3 · T10 — Standalone acceptance passed. Local commit pending. |
+| Specification | Nutrition cahier des charges V1.0, §§27 and 28 for T18 |
+| Active milestone | M6 · T18 — Demo and review documentation ready. Local final diff, publication and team review pending. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -16,7 +16,10 @@
 | T07 · M2 | Windows and live synthetic Gemini checks passed. Local commit `be594ad` on `local/nutrition-t02`. |
 | T08 · M3 | 174 tests passed on Windows. Local commit `c493845` on `local/nutrition-t02`. |
 | T09 · M3 | Local commit `cecbe38` on `local/nutrition-t02`. The full 184-test Windows suite was reconfirmed in T10. |
-| Later work | T11 integration awaits the platform merge. Checked on 2026-12-07: integration remained 9 ahead and 2 behind. |
+| T10 · M3 | Standalone acceptance complete at local commit `85ba519`. Upstream PR #1 head `1da8cd5` merged into `feature/integration` at `74964e0`. |
+| T11 · M4 | Integration working base verified at `74964e0`. The separate platform-to-main merge remains pending. |
+| T12 · M4 | 24 tests passed on Windows. Local commits `9b5c8ff` and `086428a`. |
+| T13 · M4 | 42 tests passed on Windows. The plan batch is the fourth local commit on the integration worktree. |
 
 ### Implementation and evidence
 
@@ -65,13 +68,57 @@
 - T10 reference run on Python 3.11.18 passed 184 pytest cases and 13 live Uvicorn HTTP checks. Reference mock p95 was 3.80 ms daily, 5.50 ms weekly and 1.75 ms advice. These are host measurements. The previously verified T07 live Gemini result remains the evidence for one external synthetic call.
 - T10 workstation acceptance. Windows reported `184 passed in 8.52s`. Docker Desktop built `medicare-nutrition:t10` in 35.6 s, with image manifest-list digest `sha256:db7a8d190e50cb24e2f63286af8c64c12aa76baaa3d57d5b44f5965aa621e52b`. The container became healthy and passed all 13 HTTP checks. Docker p95 was 36.53 ms daily, 39.04 ms weekly and 5.96 ms advice across 10 sequential loopback samples per mode. The full evidence and scope are recorded in `docs/nutrition-acceptance.md`.
 
+- Post-merge verification. GitHub PR #1 merged the standalone service into `feature/integration`. The merged snapshot passed all 184 Python tests. The branch now contains Nutrition, the Spring Boot backend, the Next.js frontend and the relocated ML service. [PR #1](https://github.com/eddSaad/MediCare-AI/pull/1)
+- Spring baseline at `74964e0`. The Maven Wrapper passed both `AssessmentFlowTest` tests with JDK 21 and the in-memory H2 test profile in the reference environment. The Windows workstation also passed both baseline tests.
+
+- T12 transport adds `NutritionRequest`, `NutritionResponse`, `NutritionProperties` and `NutritionClient` under `backend/src/main/java/com/medicare/backend/nutrition/`. Request and response records map Python snake_case and preserve timestamp, enum, nutrient and provenance fields. The client validates correlation, result status and basic plan shape. The updated configuration defaults the client off and sets a 2 s connect and 65 s read timeout. Real-mode and remote-assessment requests are blocked before transport. Provider error bodies are replaced by sanitized API errors.
+- T12 test evidence includes an actual Python-generated response fixture, a loopback HTTP contract suite and an isolated live Java-to-FastAPI check. The live check returned a valid seven-day mock result. The reference Maven suite passed 17 tests on JDK 21, including 15 client tests and two existing Spring tests. The package adds no third-party Maven dependency.
+
+- T12 workstation verification. On 2026-12-07, the Maven Wrapper passed all 17 tests on Windows with Java 21.0.8, including 15 Nutrition client tests and 2 assessment flow tests. Transport batch committed locally as `9b5c8ff`.
+- T12 route batch adds `NutritionController`, `NutritionDemoService`, `NutritionDemoRequest`, `NutritionDemoResponse` and `NutritionDemoFlowTest`. With `NUTRITION_ENABLED=true`, authenticated callers can send `POST /api/nutrition/demo/recommend` with `assessmentId` and `planType` (`advice`, `daily`, `weekly`). Spring checks that the account is active with `CurrentUser.get()` and uses `getMyAssessment()` to enforce ownership. Missing and foreign assessments return the same 404. Spring uses the assessment as an authorization check and sends a fixed synthetic scenario with a fresh timestamp and opaque request ID to FastAPI. The response is camelCase, identifies itself as synthetic and unsaved, and excludes calculations reserved for the full diet-plan DTO.
+- T12 route safety boundary. The caller supplies neither patient fields nor a data-mode flag. The static risk assessment remains a preview. The demo does not read or send its health record, demographics, risk score or identifiers. The route is absent when Nutrition is disabled. The eventual `/api/nutrition/plans` route needs the profile and persistence work in T13.
+- T12 route verification. The isolated live Spring-to-FastAPI run accepted advice, daily and weekly with HTTP 200 and returned HTTP 404 for a different user's assessment. These produced `GENERAL_ONLY` and zero days, `VALID` and one day, and `VALID` and seven days, respectively. The reference suite passed all 24 tests on JDK 21 using the JUnit Platform Console. The seven route tests cover the valid owner flow, foreign or absent assessment, guest, invalid ID, disabled account and sanitized downstream failure.
+
+- T12 route workstation acceptance. On 2026-12-07, the Maven Wrapper passed all 24 tests on Windows, including the 7 authenticated demo route tests. The route batch was committed locally as `086428a`.
+- T13 profile adds the authenticated GET and PUT routes in `NutritionProfileController`, validation and version checking in `NutritionProfileService`, the JPA entity and repository, three DTOs, and `NutritionProfileFlowTest`. `CurrentUser` and `UserRepository` supply an active owner lookup with a write lock for replacements. Hibernate tracks row revisions. The public version starts at 0 for an empty profile, and an outdated write returns HTTP 409. The database owns deletion through its cascading foreign key, following the platform's existing account lifecycle.
+- T13 profile storage. `backend/db/migrations/V001__create_nutrition_profiles.sql` adds the PostgreSQL JSONB storage with a unique owner key. It applies once after the baseline `users` table exists. The platform has no automatic migration runner. H2 uses the same entity mapping and creates its own test schema. The profile JSON remains in Spring at this stage. The acceptance suite covers round-trip persistence, update and version conflicts, concurrent creation, user isolation, validation, account status, and account deletion. See `docs/nutrition-contract.md`.
+
+- T13 profile reference acceptance. JUnit on JDK 21 passed all 34 tests on H2. The 10 profile tests also passed against PostgreSQL 17.12 after applying the SQL migration to an isolated reference schema. Both database runs verified that the profile is stored as a JSON object and that concurrent first writes return one success and one version conflict.
+
+- T13 profile workstation acceptance. On 2026-12-07, the Maven Wrapper passed all 34 tests on Windows, including all 10 nutrition profile tests. The profile batch was committed on the integration worktree as the third local commit.
+- T13 plan batch implements FR-09 and the synthetic path for FR-17/FR-18. `NutritionPlanController` exposes creation, paginated owner history, detail and deletion. `NutritionPlanService` calls the existing synthetic generator outside a database transaction. `NutritionPlanStore` checks the selected assessment and profile revision, then checks again under the account lock before writing. Plans are immutable, are marked stale on a later profile revision, and store only valid complete outputs. Advice, referral and failing calls leave no row. Actual patient and profile contents remain outside the generated fixture.
+- T13 plans use `DietPlan`, `DietPlanRepository`, and `backend/db/migrations/V002__create_diet_plans.sql`. The PostgreSQL table stores the validated engine reply as JSONB and has owner and assessment indexes. Account deletion cascades. Assessment deletion clears the optional reference. Public DTOs expose the saved summary, synthetic result and provenance. The full nutrient estimates remain in the engine payload for later exposure.
+
+- T13 plan reference acceptance. The Maven Wrapper passed 42 tests on Java 21 with H2, and all eight plan tests passed separately on PostgreSQL 17.12 after applying both migrations to the reference schema. A live Spring-to-FastAPI mock run returned 200 for unsaved advice, 201 with seven days for a weekly plan, 200 for owner history and detail, 404 for a foreign detail request, and 204 after deletion.
+
+- T13 plans workstation acceptance. On 2026-12-07, the Maven Wrapper passed all 42 tests on Windows, including the eight plan workflow tests.
+- T14 adds the authenticated Next.js `/nutrition` page, desktop and mobile navigation, and the client profile form. It reuses the app session guard, shared components and HTTP client. Form options use the current Nutrition catalogue identifiers. The form handles unconfigured, loading, error, saved, and conflict states. When a save returns 409 it retains the draft and requires an explicit reload before saving again. Unknown screening answers remain explicit.
+
+- T14 reference acceptance passed ESLint, TypeScript and the Next.js production build. Chromium against the running Spring backend verified unauthenticated redirect, first-save validation, a real profile save and reload, preservation of unsaved changes on HTTP 409, retry after a load failure, and mobile navigation without horizontal overflow at 320 px. No frontend dependencies were added.
+
+- T14 workstation acceptance. The user confirmed the Nutrition page working on Windows after pointing Next.js to the T13 Spring backend in the integration worktree on port 8081. The UI is the fifth local commit on that branch.
+- T15 adds the assessment shortcut with preselection, preview messaging, versioned generation, recommendation and provenance display, paginated history, owner detail and confirmed deletion. Advice and referrals stay outside history. The UI labels the synthetic result and displays portions and preparation. Estimates remain stored in the backend engine payload and are not exposed by the current public DTO.
+- T15 reference acceptance. ESLint and the production Next.js build passed. Chromium against HTTP fixtures matching the Spring contract covered the guest redirect, assessment preselection, advice and referral, 503 recovery, a seven-day program and history, stale indication, responsive layout at 320 px, canceled and confirmed deletion, 404, and the empty assessment state. The separate T13 live Spring-to-FastAPI and ownership tests remain the backend evidence. The three-service Windows browser smoke test is pending.
+
+- T15 workstation verification. On 2026-12-08, the Windows browser received 201 and displayed seven days after Spring was rebuilt. The frontend fix namespaces generator and history React keys, avoiding the collision between assessment ID 1 and history revision 1. The T15 commit is the sixth local commit on the integration worktree. The screenshot verified generation and the history request; deletion and the unsaved-advice case can be reconfirmed during T16 acceptance.
+- T16 adds Nutrition to the root Docker Compose configuration. Spring uses `nutrition:8001` on a dedicated internal network. The host ports for frontend, Spring and PostgreSQL are configurable and bound to loopback. One demo flag enables generation in Spring and FastAPI, while FastAPI is kept synthetic-only and uses the mock provider. Compose awaits PostgreSQL and Nutrition health before starting Spring, and Spring health before starting Next.js.
+- T16 reference checks. Docker Compose 2.40.3 rendered the default and demonstration configurations. Checks passed for service dependencies, loopback port mapping, CORS and API URL alignment, the private network and matching demo flags. Local protocol probes accepted the intended response and rejected failure responses. FastAPI in production configuration returned 503 with the demo off, 200 with a seven-day synthetic result when enabled, and 422 for real data. Docker Engine was unavailable in the reference workspace, so image builds and the four-container smoke test remain for Windows.
+
+- T16 workstation acceptance. On 2026-12-08, the user confirmed the four-service Compose Nutrition workflow working on Windows. T16 is the seventh local commit on the integration worktree.
+- T17 adds `nutrition/tools/run_platform_acceptance.py` and `docs/nutrition-platform-acceptance.md`. The 13 checks exercise two temporary synthetic accounts, profile and assessment ownership, unsaved advice, daily and weekly meal constraints, paginated history, stale-plan behavior and deletion. Both test accounts are cleaned up on success or failure.
+- T17 reference evidence. The Nutrition regression suite passed 184 tests, the offline provider probe returned a validated synthetic day, and the Next.js lint and production build passed. The acceptance runner passed its successful contract fixture and failed as expected for service unavailability and a forbidden ingredient, cleaning up both accounts on all paths. The subsequent live Windows Compose result is recorded below. Broader live Gemini evaluation is pending.
+
+- T17 Compose acceptance. On 2026-12-08, all 13 platform acceptance checks passed on Windows, including ownership, plan generation, history, deletion and cleanup of both synthetic accounts. Both test accounts were deleted successfully. The report did not include a source commit. T17 is the eighth local commit on the integration worktree.
+- T18 adds the reviewer demo, evidence summary and review checklist in `docs/nutrition-demo.md`, linked from the root README. A read-only GitHub check confirmed `feature/integration` still points to `74964e0`. `main` and integration have diverged, so the Nutrition review targets the integration branch while the separate platform merge is pending.
+
 ### Integration dependencies
 
-- DEP-01 / T11 — Saad's platform merge is pending. Work from an independent local folder and import `nutrition/` plus the two named docs after inspecting the merged tree.
+- DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
 - DEP-02 / ML team — `main` now defines `POST /api/v1/predictions/diabetes`. Spring on the integration branch is configured for `/predict` and defaults to `ML_MODE=static`. Check route, request and response wire compatibility and live model availability after merge. The main ML source reports lower-case labels and Spring normalizes their case. The deployed model artifact and score semantics still need team confirmation. Preserve the training script and new ML changes when checking the merged tree.
 - DEP-03–DEP-07 remain as recorded in the specification. T02 has no external service dependency.
 
 ### Next action
 
-1. Commit the passing T10 acceptance runner and workstation report locally. Record the SHA when available.
-2. Recheck the platform merge before T11 and prepare the clean contribution branch from merged upstream main.
+1. Commit the T18 documentation. Verify the local working tree and the whole diff relative to `origin/feature/integration`. Capture the candidate SHA for reviewers.
+2. Publish the feature branch and open a draft PR targeting `feature/integration` for team review. Recheck the target if the team integrates the platform into `main` before review.
+3. Continue T19 when the ML artifact, AWS deployment decisions and team access are available.

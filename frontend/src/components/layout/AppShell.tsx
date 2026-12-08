@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { FlaskConical, History, Home, LogOut, Plus, User, Users } from "lucide-react";
+import { FlaskConical, History, Home, LogOut, Plus, User, Users, Utensils } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/ui/Logo";
 import { Disclaimer } from "@/components/ui/Disclaimer";
@@ -15,6 +15,7 @@ const NAV = [
   { href: "/assessment", label: "Nouvelle évaluation", short: "Évaluer", icon: Plus },
   { href: "/history", label: "Historique", short: "Historique", icon: History },
   { href: "/lab-tests", label: "Analyses", short: "Analyses", icon: FlaskConical },
+  { href: "/nutrition", label: "Nutrition", short: "Nutrition", icon: Utensils },
   { href: "/profile", label: "Profil", short: "Profil", icon: User },
 ];
 

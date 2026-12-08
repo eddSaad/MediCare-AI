@@ -20,8 +20,17 @@ public class CurrentUser {
 
     /** Loads the user and rejects accounts disabled after their token was issued. */
     public User get() {
-        User user = userRepository.findById(id())
-                .orElseThrow(() -> ApiException.unauthorized("Account not found"));
+        return requireEnabled(userRepository.findById(id())
+                .orElseThrow(() -> ApiException.unauthorized("Account not found")));
+    }
+
+    /** Use within a transaction to serialize account-scoped writes. */
+    public User getForUpdate() {
+        return requireEnabled(userRepository.findByIdForUpdate(id())
+                .orElseThrow(() -> ApiException.unauthorized("Account not found")));
+    }
+
+    private User requireEnabled(User user) {
         if (!user.isEnabled()) {
             throw ApiException.forbidden("account_disabled", "This account is disabled");
         }
