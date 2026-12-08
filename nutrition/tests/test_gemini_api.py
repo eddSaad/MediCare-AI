@@ -203,3 +203,35 @@ async def test_oil_quantity_must_stay_within_catalogue_limit(payload, quantity, 
     else:
         assert body["error"]["code"] == "nutrition_invalid_output"
         assert "days" not in body
+
+
+def test_gemini_configuration_loads_key_from_compose_secret(tmp_path, monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    secret = "fake-compose-gemini-key"
+    (tmp_path / "llm_api_key").write_text(secret + "\n", encoding="utf-8")
+
+    settings = Settings(
+        _env_file=None,
+        _secrets_dir=tmp_path,
+        llm_provider="gemini",
+        llm_model=MODEL,
+        synthetic_demo_enabled=True,
+        synthetic_data_only=True,
+    )
+
+    assert settings.llm_api_key.get_secret_value() == secret
+    assert secret not in repr(settings)
+
+
+def test_missing_compose_key_prevents_gemini_startup(tmp_path, monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+
+    with pytest.raises(ValidationError, match="Gemini requires LLM_MODEL and LLM_API_KEY"):
+        Settings(
+            _env_file=None,
+            _secrets_dir=tmp_path,
+            llm_provider="gemini",
+            llm_model=MODEL,
+            synthetic_demo_enabled=True,
+            synthetic_data_only=True,
+        )

@@ -1,0 +1,29 @@
+# Opt-in local acceptance stack. Use together with docker-compose.yml.
+services:
+  backend:
+    environment:
+      NUTRITION_ENABLED: "true"
+
+  nutrition:
+    environment:
+      LLM_PROVIDER: gemini
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      SYNTHETIC_DEMO_ENABLED: "true"
+      SYNTHETIC_DATA_ONLY: "true"
+    secrets:
+      - llm_api_key
+    networks:
+      nutrition-private: {}
+      nutrition-egress:
+        gw_priority: 1
+    volumes:
+      - ./nutrition/tools:/srv/nutrition/tools:ro
+      - ./nutrition/tests/fixtures/recommendation_request.json:/srv/nutrition/tests/fixtures/recommendation_request.json:ro
+
+networks:
+  nutrition-egress:
+    driver: bridge
+
+secrets:
+  llm_api_key:
+    environment: MEDICARE_GEMINI_API_KEY
