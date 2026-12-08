@@ -117,3 +117,12 @@ def test_unknown_advice_source_is_rejected():
 
     with pytest.raises(ValidationError, match="Advice references an unknown source"):
         StaticAdvice.model_validate(knowledge)
+
+
+@pytest.mark.parametrize("limits", [{}, {"ml": 30}, {"g": 0}, {"g": float("inf")}])
+def test_catalogue_rejects_missing_or_invalid_portion_limits(limits):
+    data = load_food_catalog().model_dump()
+    data["foods"][0]["demo_max_quantity_by_unit"] = limits
+
+    with pytest.raises(ValidationError):
+        FoodCatalog.model_validate(data)

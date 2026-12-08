@@ -35,10 +35,7 @@ def build_synthetic_demo() -> tuple[GenerationContext, CandidateSelection]:
     context = GenerationContext(
         day_count=1,
         slots=("breakfast", "lunch", "dinner"),
-        candidates=tuple(
-            CandidateIngredient(food_id=food.food_id, units=tuple(food.units))
-            for food in selection.candidates
-        ),
+        candidates=tuple(CandidateIngredient.from_food(food) for food in selection.candidates),
     )
     return context, selection
 

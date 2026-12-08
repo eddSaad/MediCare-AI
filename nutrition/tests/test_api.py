@@ -34,7 +34,7 @@ async def test_production_disables_interactive_docs_and_schema(path):
 
 
 def test_unimplemented_provider_is_rejected(monkeypatch):
-    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_PROVIDER", "unknown")
 
     with pytest.raises(ValidationError) as error:
         Settings(_env_file=None, app_env="test")

@@ -4,7 +4,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.knowledge.datasets import FoodCatalog, StaticAdvice
-from app.providers.base import CandidateIngredient, GenerationContext, ProviderUnavailable, RecommendationProvider
+from app.providers.base import (
+    CandidateIngredient,
+    GenerationContext,
+    GenerationPreferences,
+    InvalidProviderOutput,
+    ProviderUnavailable,
+    RecommendationProvider,
+)
 from app.schemas.request import RecommendationRequest
 from app.schemas.response import (
     ErrorBody,
@@ -113,9 +120,11 @@ class RecommendationService:
         slots = DEFAULT_SLOTS + ("snack",) if profile.meals_per_day == 4 else DEFAULT_SLOTS
         context = GenerationContext(
             day_count=1 if request.plan_type == "daily" else 7, slots=slots,
-            candidates=tuple(
-                CandidateIngredient(food_id=food.food_id, units=tuple(food.units))
-                for food in selection.candidates
+            candidates=tuple(CandidateIngredient.from_food(food) for food in selection.candidates),
+            preferences=GenerationPreferences(
+                cuisine=profile.cuisine,
+                budget_level=profile.budget_level,
+                cooking_time_minutes=profile.cooking_time_minutes,
             ),
         )
 
@@ -126,6 +135,8 @@ class RecommendationService:
             )
         except TimeoutError:
             raise RecommendationFailure(504, "nutrition_timeout", "Le délai de génération a expiré.") from None
+        except InvalidProviderOutput:
+            raise RecommendationFailure(502, "nutrition_invalid_output", "La sortie de génération a été refusée.") from None
         except ProviderUnavailable:
             raise RecommendationFailure(503, "nutrition_unavailable", "Le moteur de recommandation est indisponible.") from None
 
@@ -138,7 +149,12 @@ class RecommendationService:
                     "Les estimations utilisent les formes USDA indiquées, avant préparation."
                 )
             plan_metadata = RecommendationMetadata.model_validate(
-                {**metadata.model_dump(), "provider": self.provider.name, "model": self.provider.model}
+                {
+                    **metadata.model_dump(),
+                    "provider": self.provider.name,
+                    "model": self.provider.model,
+                    "prompt_version": getattr(self.provider, "prompt_version", "not_used"),
+                }
             )
             return ValidPlanResponse(
                 schema_version=request.schema_version, request_id=request.request_id,

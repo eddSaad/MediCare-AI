@@ -1,19 +1,26 @@
 import json
+import logging
 import re
 from dataclasses import asdict
 from typing import Any
 
 import httpx
 
-from app.providers.base import GenerationContext, ProviderUnavailable
+from app.providers.base import GenerationContext, InvalidProviderOutput, ProviderUnavailable
+
+logger = logging.getLogger("uvicorn.error")
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
-PROMPT_VERSION = "synthetic-plan-v1"
+PROMPT_VERSION = "synthetic-plan-v2"
 SYSTEM_INSTRUCTION = (
     "Generate a JSON test draft for a synthetic meal-planning demo. "
     "Use exactly the supplied day count and slot list, with sequential day numbers starting at 1. "
     "Choose one or two different allowed food IDs per meal, with each food's permitted unit. "
-    "Use positive example quantities. Return only the object described by the schema. "
+    "Use each candidate's name and category to choose plausible meal combinations. "
+    "Use the synthetic cuisine, budget and cooking time preferences as hints when present. "
+    "Vary foods across days when the allowed candidates permit it. "
+    "Use positive example quantities within the candidate's demo_max_quantity_by_unit. "
+    "Apply the maximum for the chosen unit. Return only the object described by the schema. "
     "Do not add prose, medical guidance, nutrient values, labels, or citations."
 )
 
@@ -30,7 +37,7 @@ STATUS_REASONS = {
 }
 
 
-class GeminiInvalidOutput(ValueError):
+class GeminiInvalidOutput(InvalidProviderOutput):
     pass
 
 
@@ -68,9 +75,6 @@ def gemini_response_schema(
     meals["items"]["properties"]["slot"]["enum"] = list(context.slots)
     ingredients = meals["items"]["properties"]["ingredients"]
     ingredients.update(maxItems=min(2, len(context.candidates)))
-    ingredients["items"]["properties"]["food_id"]["enum"] = [
-        food.food_id for food in context.candidates
-    ]
     return response
 
 
@@ -114,6 +118,7 @@ def parse_gemini_draft(response: httpx.Response) -> dict[str, object]:
 
 class GeminiProvider:
     name = "gemini"
+    prompt_version = PROMPT_VERSION
 
     def __init__(self, *, model: str, api_key: str, client: httpx.AsyncClient) -> None:
         if not re.fullmatch(r"gemini-[a-z0-9][a-z0-9.-]{0,63}", model):
@@ -132,7 +137,7 @@ class GeminiProvider:
             "contents": [{"role": "user", "parts": [{"text": json.dumps(asdict(context))}]}],
             "generationConfig": {
                 "candidateCount": 1,
-                "maxOutputTokens": 2048,
+                "maxOutputTokens": 2048 if context.day_count == 1 else 8192,
                 "responseMimeType": "application/json",
                 "responseJsonSchema": gemini_response_schema(schema, context),
             },
@@ -145,12 +150,37 @@ class GeminiProvider:
                 follow_redirects=False,
             )
         except httpx.TimeoutException:
+            logger.warning("Gemini request timed out")
             raise TimeoutError("Gemini request timed out") from None
-        except httpx.RequestError:
+        except httpx.RequestError as error:
+            logger.warning("Gemini transport error: %s", type(error).__name__)
             raise GeminiRequestError("network") from None
 
         if not response.is_success:
-            raise GeminiRequestError(
-                STATUS_REASONS.get(response.status_code, "upstream"), response.status_code
+            reason = STATUS_REASONS.get(response.status_code, "upstream")
+            category = "unclassified"
+
+            if response.status_code == 400:
+                try:
+                    error = response.json().get("error", {})
+                    message = str(error.get("message", "")).lower()
+                    details = error.get("details", [])
+                    if "api key" in message or any(
+                        isinstance(item, dict) and item.get("reason") == "API_KEY_INVALID"
+                        for item in details
+                    ):
+                        category = "api_key"
+                    elif "schema" in message or "too many states" in message:
+                        category = "schema"
+                except (AttributeError, TypeError, ValueError):
+                    pass
+
+            logger.warning(
+                "Gemini rejected generation: HTTP %s (%s), category=%s, candidates=%s",
+                response.status_code,
+                reason,
+                category,
+                len(context.candidates),
             )
+            raise GeminiRequestError(reason, response.status_code)
         return parse_gemini_draft(response)

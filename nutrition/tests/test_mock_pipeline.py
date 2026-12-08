@@ -103,7 +103,7 @@ async def test_mock_returns_complete_deterministic_plan(payload, plan_type, meal
     assert [day["day"] for day in days] == list(range(1, day_count + 1))
     assert all(len(day["meals"]) == meal_count for day in days)
     assert len(provider.calls) == 2
-    assert set(asdict(provider.calls[0])) == {"day_count", "slots", "candidates"}
+    assert set(asdict(provider.calls[0])) == {"day_count", "slots", "candidates", "preferences"}
     catalogue = {food.food_id: food for food in load_food_catalog().foods}
     for day in days:
         for meal in day["meals"]:
@@ -114,6 +114,7 @@ async def test_mock_returns_complete_deterministic_plan(payload, plan_type, meal
                 assert food.halal_status == "candidate"
                 assert ingredient["label"] == food.name_fr
                 assert ingredient["unit"] in food.units
+                assert ingredient["quantity"] <= food.demo_max_quantity_by_unit[ingredient["unit"]]
 
 
 @pytest.mark.anyio
