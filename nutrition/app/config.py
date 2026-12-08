@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
@@ -5,11 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ProviderName = Literal["mock", "gemini"]
+DOCKER_SECRETS = Path("/run/secrets")
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", hide_input_in_errors=True
+        env_file=".env",
+        env_file_encoding="utf-8",
+        hide_input_in_errors=True,
+        secrets_dir=DOCKER_SECRETS if DOCKER_SECRETS.is_dir() else None,
     )
 
     app_env: Literal["development", "test", "production"] = "development"

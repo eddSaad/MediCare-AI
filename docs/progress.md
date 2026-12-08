@@ -1,10 +1,34 @@
 # MediCare AI Nutrition progress
 
+## 2026-12-08 · T19 local Compose rehearsal
+
+- Added an opt-in Gemini Compose override with private Spring connectivity, a dedicated outbound network for Nutrition and a file-mounted runtime secret. The acceptance runner and its synthetic fixture are mounted read-only for the local rehearsal.
+- The reference Python suite passed 211 tests, including mounted-key loading and startup rejection when the key is missing. Compose v2.40.3 validated the model for the default and Gemini configurations.
+- The live Docker runner passed all five checks on 2026-12-08 at 22:46 UTC using `gemini-3.5-flash-lite`, prompt `synthetic-plan-v2` and catalogue `1.1`.
+- The browser check on Windows passed. Spring generated and saved the synthetic plan, and the user reopened it from the history backed by PostgreSQL.
+- Recovery during the rehearsal: Spring eventually became healthy after a slow startup, and the existing frontend container was then started. Gemini initially returned HTTP 400. The mounted key differed from the key verified on Windows, and recreating only Nutrition with the verified key restored generation. The launch guide now uses the Python hidden prompt.
+
+| Scenario | Windows host, ms | Docker Compose, ms |
+| --- | ---: | ---: |
+| Daily | 2,052.50 | 6,108.25 |
+| Weekly | 4,835.17 | 4,628.03 |
+| Vegan daily | 6,070.37 | 5,123.15 |
+| Static advice | 7.34 | 20.15 |
+
+Each timing is one local request. The Docker weekly plan used 17 distinct
+ingredients over 21 meals. Seventeen meals had complete nutrient estimates,
+and four had incomplete estimates.
+
+**Next action** — Publish the local Compose changes for review against `main`.
+The remaining T19 milestone is the AWS synthetic deployment. Confirm its
+secret source and network configuration, then rerun the same acceptance
+scenarios. See [the Compose runbook](nutrition-gemini-compose.md).
+
 ## 2026-12-08 · Gemini acceptance runner
 
 - Added an opt-in `--provider gemini` mode to `nutrition/tools/run_acceptance.py`. It exercises daily, weekly, vegan daily and static advice cases over the running FastAPI service and reports provenance, per-case latency and ingredient repetition.
 - Added offline runner checks in `nutrition/tests/test_acceptance_runner.py`. The Python 3.12 reference suite passed 209 tests with warnings as errors. The previous mock acceptance suite still passes its 13 checks.
-- Next action: run the real Gemini evaluation from Windows and capture the JSON baseline before deploying the synthetic stack to AWS (T19). Use `docs/nutrition-acceptance.md` for the command and expected results.
+- Windows validation passed all 209 Python tests and all five live runner checks on 2026-12-08 at 21:31 UTC. The service baseline was `1c6014f`. The report used `gemini-3.5-flash-lite`, prompt `synthetic-plan-v2` and catalogue `1.1`. Runner commit `414d43b` was subsequently merged into `main`. See [nutrition-acceptance.md](nutrition-acceptance.md) for the command.
 
 ## 2026-12-08 · Gemini meal context and demo portion limits
 
@@ -12,10 +36,11 @@
 - Catalog 1.1 adds a finite positive demo maximum per food and unit. FastAPI rejects malformed or excessive portions before computing nutrients or returning a plan. These ceilings bound synthetic output and have no clinical review. Catalog 1.0 fixtures and previously stored plans remain readable.
 - Prompt `synthetic-plan-v2` receives allowed food names, categories, budget bands and portion ceilings, plus the fixture's cuisine, budget level and cooking-time preference. The latter preferences guide generation. The server checks portion ceilings and the existing plan constraints.
 - Changed files under `nutrition/` cover the catalogue and versioned model, provider context and prompt, recommendation service, plan validator, mock provider, CLI probe and existing test modules. The frontend and Spring interfaces require no changes.
-- Reference verification on Python 3.12 reported 204 tests passing with warnings as errors. API tests cover the exact oil ceiling, a small excess and the 250 ml regression. Live Windows runs for both plan sizes and the qualitative meal review are pending.
-- Next action: apply this patch to the Gemini branch and rerun the Windows regression suite, followed by daily and weekly synthetic generation. Record the results before the next commit.
+- The reference and Windows regression suites passed 204 tests. API tests cover the exact oil ceiling, a small excess and the 250 ml regression. Live Windows browser runs passed for both plan sizes and history. The context and portion changes were committed as `1c6014f` and merged into `main` with the Gemini demo.
 
-## 2026-12-07
+## 2026-12-07 · Historical milestone and review notes
+
+These entries preserve the project state recorded during the earlier batches.
 
 | Item | State |
 | --- | --- |
@@ -132,7 +157,7 @@
 - DEP-02 / ML team — `main` now defines `POST /api/v1/predictions/diabetes`. Spring on the integration branch is configured for `/predict` and defaults to `ML_MODE=static`. Check route, request and response wire compatibility and live model availability after merge. The main ML source reports lower-case labels and Spring normalizes their case. The deployed model artifact and score semantics still need team confirmation. Preserve the training script and new ML changes when checking the merged tree.
 - DEP-03–DEP-07 remain as recorded in the specification. T02 has no external service dependency.
 
-### Next action
+### Next actions recorded for T18
 
 1. Commit the T18 documentation. Verify the local working tree and the whole diff relative to `origin/feature/integration`. Capture the candidate SHA for reviewers.
 2. Publish the feature branch and open a draft PR targeting `feature/integration` for team review. Recheck the target if the team integrates the platform into `main` before review.
@@ -143,4 +168,4 @@
 - PR #4 brought the integrated platform into `main` at `1c65f50`. The user validated the release review on Windows.
 - The Gemini demo batch adds explicit provider configuration in `nutrition/.env.example` and `app/config.py`, a lifespan-managed HTTP client in `app/main.py`, and validated generation and prompt provenance in the provider and recommendation service. HTTPX is now a runtime dependency.
 - Reference verification on Python 3.12 with the pinned dependencies passed all 197 tests with warnings treated as errors. The offline CLI smoke test returned a valid mock plan. Tests cover daily and weekly generation via simulated Gemini HTTP responses, static paths, malformed output, an unknown ingredient, a quota error and a timeout.
-- The next check is a live one-day and seven-day run from the Windows browser following `docs/nutrition-gemini-demo.md`. It depends on a Gemini API key and model quota. The root Compose demo uses its existing mock configuration. Real-data eligibility remains outside this milestone.
+- The Windows browser passed live daily and weekly synthetic generation. The Gemini integration was committed as `6d6544d`, then merged with the context and portion changes. The base Compose configuration defaults to mock. The Gemini override is opt-in for synthetic requests.
