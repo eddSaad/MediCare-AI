@@ -122,3 +122,10 @@
 1. Commit the T18 documentation. Verify the local working tree and the whole diff relative to `origin/feature/integration`. Capture the candidate SHA for reviewers.
 2. Publish the feature branch and open a draft PR targeting `feature/integration` for team review. Recheck the target if the team integrates the platform into `main` before review.
 3. Continue T19 when the ML artifact, AWS deployment decisions and team access are available.
+
+## 2026-12-08 · Gemini in the platform demo
+
+- PR #4 brought the integrated platform into `main` at `1c65f50`. The user validated the release review on Windows.
+- The Gemini demo batch adds explicit provider configuration in `nutrition/.env.example` and `app/config.py`, a lifespan-managed HTTP client in `app/main.py`, and validated generation and prompt provenance in the provider and recommendation service. HTTPX is now a runtime dependency.
+- Reference verification on Python 3.12 with the pinned dependencies passed all 197 tests with warnings treated as errors. The offline CLI smoke test returned a valid mock plan. Tests cover daily and weekly generation via simulated Gemini HTTP responses, static paths, malformed output, an unknown ingredient, a quota error and a timeout.
+- The next check is a live one-day and seven-day run from the Windows browser following `docs/nutrition-gemini-demo.md`. It depends on a Gemini API key and model quota. The root Compose demo uses its existing mock configuration. Real-data eligibility remains outside this milestone.

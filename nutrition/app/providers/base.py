@@ -21,6 +21,10 @@ class ProviderUnavailable(Exception):
     pass
 
 
+class InvalidProviderOutput(ValueError):
+    pass
+
+
 class RecommendationProvider(Protocol):
     name: str
     model: str

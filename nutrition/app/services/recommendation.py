@@ -4,7 +4,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.knowledge.datasets import FoodCatalog, StaticAdvice
-from app.providers.base import CandidateIngredient, GenerationContext, ProviderUnavailable, RecommendationProvider
+from app.providers.base import (
+    CandidateIngredient,
+    GenerationContext,
+    InvalidProviderOutput,
+    ProviderUnavailable,
+    RecommendationProvider,
+)
 from app.schemas.request import RecommendationRequest
 from app.schemas.response import (
     ErrorBody,
@@ -126,6 +132,8 @@ class RecommendationService:
             )
         except TimeoutError:
             raise RecommendationFailure(504, "nutrition_timeout", "Le délai de génération a expiré.") from None
+        except InvalidProviderOutput:
+            raise RecommendationFailure(502, "nutrition_invalid_output", "La sortie de génération a été refusée.") from None
         except ProviderUnavailable:
             raise RecommendationFailure(503, "nutrition_unavailable", "Le moteur de recommandation est indisponible.") from None
 
@@ -138,7 +146,12 @@ class RecommendationService:
                     "Les estimations utilisent les formes USDA indiquées, avant préparation."
                 )
             plan_metadata = RecommendationMetadata.model_validate(
-                {**metadata.model_dump(), "provider": self.provider.name, "model": self.provider.model}
+                {
+                    **metadata.model_dump(),
+                    "provider": self.provider.name,
+                    "model": self.provider.model,
+                    "prompt_version": getattr(self.provider, "prompt_version", "not_used"),
+                }
             )
             return ValidPlanResponse(
                 schema_version=request.schema_version, request_id=request.request_id,
