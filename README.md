@@ -7,11 +7,14 @@ Diabetes risk assessment platform for adults in Morocco.
 | `ml/` | FastAPI, NHANES pipeline, prediction model | ML team (not edited from the platform side) |
 | `backend/` | Spring Boot 4, Java 21, PostgreSQL | Platform |
 | `frontend/` | Next.js 16, TypeScript | Platform |
+| `nutrition/` | FastAPI, synthetic meal plans and general advice | Nutrition |
 
-```
-frontend (Next.js :3000) ──REST + JWT──▶ backend (Spring Boot :8080) ──POST /predict──▶ ml model service (FastAPI :8000)
-                                               │
-                                               └── PostgreSQL :5432
+```mermaid
+flowchart TD
+  front["Next.js"] -->|REST and JWT| backend["Spring Boot"]
+  backend --> db["PostgreSQL"]
+  backend -->|Private Docker network| nutrition["FastAPI Nutrition"]
+  backend -.->|Optional remote prediction| ml["ML service"]
 ```
 
 The backend talks to the model service only through the prediction contract. Until the model is deployed it runs with
@@ -24,12 +27,34 @@ The backend talks to the model service only through the prediction contract. Unt
 docker compose up --build
 ```
 
-This starts PostgreSQL, the backend (http://localhost:8080) and the frontend (http://localhost:3000).
+This starts PostgreSQL, the [backend](http://localhost:8080), the [frontend](http://localhost:3000) and the private Nutrition service. Only the local host can reach the published ports.
 Default administrator: `admin@medicare.ma` / `Admin12345`. To change secrets or settings, copy `.env.example` to `.env`.
 
-- Data is kept in the `postgres-data` volume (`docker compose down -v` removes it).
+- PostgreSQL data stays in the project’s `postgres-data` volume. `docker compose down` stops the stack and preserves that volume.
 - To use the real model once the ML service runs on the host: set `ML_MODE=remote` in `.env`
   (`ML_BASE_URL` defaults to `http://host.docker.internal:8000`).
+
+### Nutrition demo
+
+Set `NUTRITION_ENABLED=true` in the project’s ignored `.env` or in the shell running Compose. This enables generation in Spring and in FastAPI. The container uses the mock provider and accepts synthetic data only. Spring reaches Nutrition at `http://nutrition:8001` on a dedicated internal network, with no host port published for Nutrition.
+
+To run beside development services on Windows, use these commands from the repository root in `cmd.exe`.
+
+```cmd
+set "NUTRITION_ENABLED=true"
+set "FRONTEND_PORT=13000"
+set "BACKEND_PORT=18080"
+set "POSTGRES_PORT=15432"
+docker compose -p medicare-t16 config --quiet
+docker compose -p medicare-t16 up --build --wait --wait-timeout 600
+docker compose -p medicare-t16 ps
+```
+
+Open the [Nutrition page](http://localhost:13000/nutrition). Register a synthetic test account for this Compose project, save a Nutrition profile, and create a synthetic assessment. Generate a seven-day program and check that it appears in history. Delete it and confirm it disappears. Then generate general advice and confirm that the history remains unchanged.
+
+The PostgreSQL probe uses TCP so the final server must accept connections. Spring waits for both PostgreSQL and Nutrition. Next.js waits for the Spring HTTP probe, which expects a 401 from Spring Security on the authenticated account route. The local stack still uses Hibernate schema updates. For a migration-managed PostgreSQL deployment, run the versioned scripts under `backend/db/migrations/` using the team's migration process.
+
+If startup fails, run `docker compose -p medicare-t16 ps -a` and `docker compose -p medicare-t16 logs --tail=80 postgres nutrition backend frontend`. Stop the stack with `docker compose -p medicare-t16 down`. Changing the backend host port requires rebuilding the frontend because the public API URL is compiled into the browser bundle.
 
 ## Run without Docker (development)
 
