@@ -30,7 +30,7 @@ ml:
   # static = placeholder that always answers 0.0, remote = call the FastAPI model service
   mode: ${ML_MODE:static}
   base-url: ${ML_BASE_URL:http://localhost:8000}
-  predict-path: /predict
+  predict-path: ${ML_PREDICT_PATH:/api/v1/predictions/diabetes}
   timeout: 10s
 
 # Standalone synthetic Nutrition service
