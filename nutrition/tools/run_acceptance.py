@@ -3,6 +3,7 @@ import json
 import math
 import statistics
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -93,19 +94,37 @@ def make_scenarios() -> list[Scenario]:
     ]
 
 
-def verify_plan(result: ValidPlanResponse, scenario: Scenario, catalogue: dict) -> dict:
-    require(result.metadata.provider == "mock", "Unexpected plan provider")
+def make_gemini_scenarios() -> list[Scenario]:
+    scenarios = {scenario.name: scenario for scenario in make_scenarios()}
+    vegan = deepcopy(scenarios["daily"].payload)
+    vegan["request_id"] = "gemini-vegan-daily"
+    vegan["nutrition_profile"].update(dietary_restrictions=["HALAL", "VEGAN"], meals_per_day=4)
+    return [
+        scenarios["daily"],
+        scenarios["weekly"],
+        Scenario("vegan-daily", vegan, 200, "VALID", days=1),
+        scenarios["advice"],
+    ]
+
+
+def verify_plan(
+    result: ValidPlanResponse, scenario: Scenario, catalogue: dict, *, provider: str = "mock"
+) -> dict:
+    require(result.metadata.provider == provider, "Unexpected plan provider")
     require(len(result.days) == scenario.days, "Unexpected day count")
     allergens = set(scenario.payload["nutrition_profile"]["allergies"])
     restrictions = set(scenario.payload["nutrition_profile"]["dietary_restrictions"])
     expected_meals = scenario.payload["nutrition_profile"]["meals_per_day"]
     unique_ingredients = set()
+    ingredient_uses = 0
     complete_meals = 0
     incomplete_meals = 0
 
     for day in result.days:
         require(len(day.meals) == expected_meals, "Unexpected meal count")
         for meal in day.meals:
+            meal_ingredients = {ingredient.food_id for ingredient in meal.ingredients}
+            require(len(meal_ingredients) == len(meal.ingredients), "Duplicate ingredient within a meal")
             for ingredient in meal.ingredients:
                 food = catalogue.get(ingredient.food_id)
                 require(food is not None, "Ingredient outside the catalogue")
@@ -114,7 +133,13 @@ def verify_plan(result: ValidPlanResponse, scenario: Scenario, catalogue: dict) 
                 require(ingredient.label == food.name_fr, "Ingredient label differs from the catalogue")
                 if "HALAL" in restrictions:
                     require(food.halal_status == "candidate", "Ingredient requires halal verification")
+                if "VEGAN" in restrictions:
+                    require(food.vegan, "Non-vegan ingredient in a vegan plan")
+                maximum = food.demo_max_quantity_by_unit.get(ingredient.unit)
+                if maximum is not None:
+                    require(0 < ingredient.quantity <= maximum, "Ingredient exceeds demo portion limit")
                 unique_ingredients.add(food.food_id)
+                ingredient_uses += 1
 
             estimate = meal.nutrients
             require(estimate is not None, "No nutrient coverage returned")
@@ -125,16 +150,21 @@ def verify_plan(result: ValidPlanResponse, scenario: Scenario, catalogue: dict) 
                 require(estimate.totals is None, "Incomplete estimate returned totals")
                 incomplete_meals += 1
 
-    if scenario.days == 7:
+    if provider == "mock" and scenario.days == 7:
         require(complete_meals > 0 and incomplete_meals > 0, "Weekly coverage paths not exercised")
-    return {
+    evidence = {
         "unique_ingredient_ids": len(unique_ingredients),
         "complete_meals": complete_meals,
         "incomplete_meals": incomplete_meals,
     }
+    if provider == "gemini":
+        evidence["repeated_ingredient_uses"] = ingredient_uses - len(unique_ingredients)
+    return evidence
 
 
-def verify_response(response: httpx.Response, scenario: Scenario, catalogue: dict) -> dict:
+def verify_response(
+    response: httpx.Response, scenario: Scenario, catalogue: dict, *, provider: str = "mock"
+) -> dict:
     require(response.status_code == scenario.expected_http, f"Unexpected HTTP status {response.status_code}")
     if response.status_code == 422:
         try:
@@ -155,15 +185,30 @@ def verify_response(response: httpx.Response, scenario: Scenario, catalogue: dic
     require(result.plan_type == scenario.payload["plan_type"], "Plan type does not match")
     require(result.status == scenario.expected_status, "Unexpected result status")
     if isinstance(result, ValidPlanResponse):
-        return verify_plan(result, scenario, catalogue)
+        evidence = verify_plan(result, scenario, catalogue, provider=provider)
+    else:
+        require(result.metadata.provider == "static", "Unexpected advice or referral provider")
+        require(result.days == [], "Advice or referral contains a plan")
+        if scenario.source_ids is not None:
+            require(tuple(result.source_ids) == scenario.source_ids, "Unexpected advice sources")
+        if scenario.reason is not None:
+            require(scenario.reason in getattr(result, "reason_codes", []), "Expected referral reason is missing")
+        evidence = {}
 
-    require(result.metadata.provider == "static", "Unexpected advice or referral provider")
-    require(result.days == [], "Advice or referral contains a plan")
-    if scenario.source_ids is not None:
-        require(tuple(result.source_ids) == scenario.source_ids, "Unexpected advice sources")
-    if scenario.reason is not None:
-        require(scenario.reason in getattr(result, "reason_codes", []), "Expected referral reason is missing")
-    return {}
+    if provider == "gemini":
+        metadata = result.metadata
+        if isinstance(result, ValidPlanResponse):
+            require(metadata.prompt_version != "not_used", "Gemini prompt provenance is missing")
+        else:
+            require(metadata.prompt_version == "not_used", "Static fallback claims a prompt")
+        evidence.update(
+            provider=metadata.provider,
+            model=metadata.model,
+            engine_version=metadata.engine_version,
+            prompt_version=metadata.prompt_version,
+            catalog_version=metadata.catalog_version,
+        )
+    return evidence
 
 
 def run_suite(
@@ -239,22 +284,90 @@ def run_suite(
     return report
 
 
+def run_gemini_suite(
+    client: httpx.Client, *, target: Literal["local", "docker"], source_commit: str | None
+) -> dict:
+    report = {
+        "target": target,
+        "provider": "gemini",
+        "source_commit": source_commit,
+        "run_at_utc": datetime.now(timezone.utc).isoformat(),
+        "checks": [],
+        "passed": False,
+    }
+    catalogue = load_food_catalog()
+    foods = {food.food_id: food for food in catalogue.foods}
+    checks = report["checks"]
+
+    health_check = {"name": "health", "passed": False}
+    checks.append(health_check)
+    try:
+        health = client.get("/health")
+        health_check["http_status"] = health.status_code
+        require(health.status_code == 200, "Unexpected health HTTP status")
+        body = health.json()
+        require(
+            isinstance(body, dict) and body.get("mode") == "gemini" and body.get("status") == "ok",
+            "Health check did not confirm Gemini mode",
+        )
+        health_check["passed"] = True
+    except AcceptanceFailure as error:
+        health_check["reason"] = str(error)
+        return report
+    except (httpx.RequestError, ValueError):
+        health_check["reason"] = "Local HTTP connection or JSON error."
+        return report
+
+    for scenario in make_gemini_scenarios():
+        check = {"name": scenario.name, "passed": False}
+        checks.append(check)
+        started = time.perf_counter()
+        try:
+            response = client.post(ROUTE, json=scenario.payload)
+        except httpx.RequestError:
+            check["elapsed_ms"] = round((time.perf_counter() - started) * 1000, 2)
+            check["reason"] = "Local HTTP request failed."
+            continue
+        check["elapsed_ms"] = round((time.perf_counter() - started) * 1000, 2)
+        check["http_status"] = response.status_code
+        if response.status_code != scenario.expected_http:
+            try:
+                check["error_code"] = ErrorResponse.model_validate_json(response.content).error.code
+            except ValidationError:
+                pass
+        try:
+            evidence = verify_response(response, scenario, foods, provider="gemini")
+            require(evidence["catalog_version"] == catalogue.catalog_version, "Catalogue version differs")
+            check.update(passed=True, outcome=scenario.expected_status, **evidence)
+        except AcceptanceFailure as error:
+            check["reason"] = str(error)
+
+    report["passed"] = all(check["passed"] for check in checks)
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run standalone nutrition acceptance checks on localhost.")
     parser.add_argument("--target", choices=("local", "docker"), default="local")
     parser.add_argument("--port", type=int, default=8001)
-    parser.add_argument("--samples", type=int, default=10)
+    parser.add_argument("--provider", choices=("mock", "gemini"), default="mock")
+    parser.add_argument("--samples", type=int, help="Mock latency samples per case (default: 10)")
     parser.add_argument("--source-commit", help="Commit SHA of the service source under test")
     args = parser.parse_args()
-    if not 1 <= args.port <= 65535 or not 1 <= args.samples <= 100:
-        parser.error("Use port 1–65535 and 1–100 samples per mode")
+    if not 1 <= args.port <= 65535:
+        parser.error("Use port 1–65535")
+    if args.samples is not None and (args.provider == "gemini" or not 1 <= args.samples <= 100):
+        parser.error("--samples is only available for mock runs and must be between 1 and 100")
 
     with httpx.Client(
         base_url=f"http://127.0.0.1:{args.port}", timeout=100, trust_env=False
     ) as client:
-        report = run_suite(
-            client, target=args.target, samples=args.samples, source_commit=args.source_commit
-        )
+        if args.provider == "gemini":
+            report = run_gemini_suite(client, target=args.target, source_commit=args.source_commit)
+        else:
+            report = run_suite(
+                client, target=args.target, samples=args.samples or 10, source_commit=args.source_commit
+            )
 
     print(json.dumps(report, indent=2, ensure_ascii=True))
     return 0 if report["passed"] else 1

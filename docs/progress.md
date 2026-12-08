@@ -1,5 +1,11 @@
 # MediCare AI Nutrition progress
 
+## 2026-12-08 · Gemini acceptance runner
+
+- Added an opt-in `--provider gemini` mode to `nutrition/tools/run_acceptance.py`. It exercises daily, weekly, vegan daily and static advice cases over the running FastAPI service and reports provenance, per-case latency and ingredient repetition.
+- Added offline runner checks in `nutrition/tests/test_acceptance_runner.py`. The Python 3.12 reference suite passed 209 tests with warnings as errors. The previous mock acceptance suite still passes its 13 checks.
+- Next action: run the real Gemini evaluation from Windows and capture the JSON baseline before deploying the synthetic stack to AWS (T19). Use `docs/nutrition-acceptance.md` for the command and expected results.
+
 ## 2026-12-08 · Gemini meal context and demo portion limits
 
 - Starting point: local Gemini demo commit `6d6544d`, with 197 Windows tests and successful live synthetic browser runs.

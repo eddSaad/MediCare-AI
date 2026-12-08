@@ -24,6 +24,41 @@ The expected result is 184 passing pytest cases, a successful build, healthy con
 
 For a host run, enable the synthetic demo in your Uvicorn terminal, then run the same acceptance tool with `--target local --port 8001`. This target expects development OpenAPI to be present. To reproduce the earlier separate Gemini acceptance check, follow [the T07 probe](nutrition-gemini-demo.md). The Docker suite uses no Gemini key and makes no live provider calls.
 
+## Gemini evaluation over local HTTP
+
+Start FastAPI in Gemini synthetic demo mode as described in
+[nutrition-gemini-demo.md](nutrition-gemini-demo.md). Keep that server open.
+From `nutrition/` in a second Windows Command Prompt:
+
+```bat
+.venv\Scripts\python.exe -m tools.run_acceptance --provider gemini --port 8002 --source-commit 1c6014f > "%TEMP%\medicare-gemini-acceptance.json"
+echo %ERRORLEVEL%
+type "%TEMP%\medicare-gemini-acceptance.json"
+```
+
+Use the revision of the running service for `--source-commit`. Confirm that
+the report shows `"passed": true` and exit code `0`. The runner requires
+`gemini` mode on `/health` before it submits requests. It runs four cases:
+
+| Case | Expected outcome |
+| --- | --- |
+| Daily | Valid one-day plan, with catalogue ingredients and bounded portions |
+| Weekly | Valid seven-day plan, with ingredient diversity counters |
+| Vegan daily | Valid one-day plan with four slots, vegan and halal candidates, and exclusion of the fixture allergy |
+| Advice | `GENERAL_ONLY`, expected advice source and static provenance |
+
+Each plan scenario can use one live provider call. There are no repeated
+latency samples in Gemini mode. The runner's timings measure one local HTTP
+request per case. `repeated_ingredient_uses` counts ingredient occurrences
+after the first occurrence of each ID across a plan. This is a descriptive
+metric. The gate checks response structure, catalogue consistency, portions
+and provenance. The report excludes keys and raw requests and responses.
+Unexpected HTTP results include a sanitized code when available. The runner
+continues with later scenarios after a failed plan.
+
+This run exercises FastAPI directly. The browser and persistence acceptance
+runs remain the evidence for the integrated flow.
+
 ## Reference evidence
 
 The Python 3.11.18 reference run passed 184 tests. Live Uvicorn passed 13 HTTP checks. Both daily and weekly plans matched the wire schema and fixture catalogue, with no declared peanut allergen in the returned plans. Advice, high-risk, referral, missing-assessment and static-preview requests returned their expected safe outcomes. Invalid height, unknown allergy and real-mode requests returned structured 422 errors. The weekly plan exposed 17 complete and four incomplete meal estimates. No incomplete meal had totals. The 17 distinct weekly ingredient IDs are a descriptive measure of this one deterministic fixture.
