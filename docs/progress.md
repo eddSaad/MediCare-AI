@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§24 and 27 for T16 |
-| Active milestone | M5 · T16 — Docker Compose configuration ready for the full Windows container smoke test. |
+| Specification | Nutrition cahier des charges V1.0, §§25 and 27 for T17 |
+| Active milestone | M6 · T17 — Automated platform acceptance prepared; live Compose run and PR preparation follow. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -104,6 +104,10 @@
 - T16 adds Nutrition to the root Docker Compose configuration. Spring uses `nutrition:8001` on a dedicated internal network. The host ports for frontend, Spring and PostgreSQL are configurable and bound to loopback. One demo flag enables generation in Spring and FastAPI, while FastAPI is kept synthetic-only and uses the mock provider. Compose awaits PostgreSQL and Nutrition health before starting Spring, and Spring health before starting Next.js.
 - T16 reference checks. Docker Compose 2.40.3 rendered the default and demonstration configurations. Checks passed for service dependencies, loopback port mapping, CORS and API URL alignment, the private network and matching demo flags. Local protocol probes accepted the intended response and rejected failure responses. FastAPI in production configuration returned 503 with the demo off, 200 with a seven-day synthetic result when enabled, and 422 for real data. Docker Engine was unavailable in the reference workspace, so image builds and the four-container smoke test remain for Windows.
 
+- T16 workstation acceptance. On 2026-12-08, the user confirmed the four-service Compose Nutrition workflow working on Windows. T16 is the seventh local commit on the integration worktree.
+- T17 adds `nutrition/tools/run_platform_acceptance.py` and `docs/nutrition-platform-acceptance.md`. The 13 checks exercise two temporary synthetic accounts, profile and assessment ownership, unsaved advice, daily and weekly meal constraints, paginated history, stale-plan behavior and deletion. Both test accounts are cleaned up on success or failure.
+- T17 reference evidence. The Nutrition regression suite passed 184 tests, the offline provider probe returned a validated synthetic day, and the Next.js lint and production build passed. The acceptance runner passed its successful contract fixture and failed as expected for service unavailability and a forbidden ingredient, cleaning up both accounts on all paths. The new runner's result against the live Windows Compose stack and broader live Gemini evaluation are pending.
+
 ### Integration dependencies
 
 - DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
@@ -112,5 +116,5 @@
 
 ### Next action
 
-1. Apply the T16 Compose batch, start the isolated `medicare-t16` project and verify the services are healthy.
-2. On the Compose stack, verify a synthetic weekly program, owner history and deletion, and general advice without a saved plan. Continue T17 after the Compose smoke test.
+1. Run the T17 acceptance command against the healthy Windows Compose stack and record the JSON result and the browser checklist.
+2. Continue T18 with the PR preparation, review notes and remaining deployment dependencies.
