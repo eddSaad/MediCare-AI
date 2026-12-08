@@ -1,6 +1,6 @@
 import type {
   AdminStats, AdminUser, Assessment, AssessmentPrefill, AssessmentRequest, AuthResponse, ErrorDetail,
-  HealthRecord, LabTest, LabTestRequest, Page, Profile, ProfileRequest, Role, User,
+  HealthRecord, LabTest, LabTestRequest, NutritionProfile, NutritionProfileData, Page, Profile, ProfileRequest, Role, User,
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -79,6 +79,12 @@ export const accountApi = {
 export const profileApi = {
   get: () => get<Profile>("/api/profile"),
   update: (profile: ProfileRequest) => send<Profile>("PUT", "/api/profile", profile),
+};
+
+export const nutritionApi = {
+  getProfile: () => get<NutritionProfile>("/api/nutrition/profile"),
+  updateProfile: (version: number, profile: NutritionProfileData) =>
+    send<NutritionProfile>("PUT", "/api/nutrition/profile", { version, profile }),
 };
 
 export const assessmentApi = {

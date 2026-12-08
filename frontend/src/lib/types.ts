@@ -149,3 +149,40 @@ export interface ErrorDetail {
   rule: string;
   message: string;
 }
+
+export type NutritionObjective =
+  | "BALANCED" | "PREVENTION" | "WEIGHT_MAINTENANCE" | "WEIGHT_LOSS"
+  | "GLYCEMIC_SUPPORT" | "CARDIOVASCULAR_SUPPORT";
+
+export type NutritionAllergyStatus = "NONE" | "DECLARED" | "UNKNOWN";
+export type NutritionBudgetLevel = "LOW" | "MEDIUM" | "HIGH" | "UNSPECIFIED";
+export type NutritionScreeningAnswer = "yes" | "no" | "unknown";
+
+export interface NutritionScreening {
+  diagnosedDiabetes: NutritionScreeningAnswer;
+  pregnancy: NutritionScreeningAnswer;
+  kidneyDisease: NutritionScreeningAnswer;
+  eatingDisorder: NutritionScreeningAnswer;
+  hypoglycemiaRiskMedication: NutritionScreeningAnswer;
+  concerningSymptoms: NutritionScreeningAnswer;
+  otherMedicalCondition: NutritionScreeningAnswer;
+}
+
+export interface NutritionProfileData {
+  objectives: NutritionObjective[];
+  allergyStatus: NutritionAllergyStatus;
+  allergies: string[];
+  dietaryRestrictions: string[];
+  dislikedFoods: string[];
+  budgetLevel: NutritionBudgetLevel;
+  budgetMad: number | null;
+  cuisine: string | null;
+  cookingTimeMinutes: number | null;
+  mealsPerDay: 3 | 4;
+  screening: NutritionScreening;
+  language: "fr";
+}
+
+export type NutritionProfile =
+  | { configured: false; version: 0; updatedAt: null; profile: null }
+  | { configured: true; version: number; updatedAt: string; profile: NutritionProfileData };

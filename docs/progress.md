@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§6, 12, 15, 16 and 27 for T13 |
-| Active milestone | M4 · T13 — Profile validated on Windows. Synthetic plan persistence and history ready for workstation acceptance. |
+| Specification | Nutrition cahier des charges V1.0, §§21, 22 and 27 for T14 |
+| Active milestone | M5 · T14 — Responsive Nutrition profile and navigation implemented. Plan generation and history UI follow in T15. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -19,6 +19,7 @@
 | T10 · M3 | Standalone acceptance complete at local commit `85ba519`. Upstream PR #1 head `1da8cd5` merged into `feature/integration` at `74964e0`. |
 | T11 · M4 | Integration working base verified at `74964e0`. The separate platform-to-main merge remains pending. |
 | T12 · M4 | 24 tests passed on Windows. Local commits `9b5c8ff` and `086428a`. |
+| T13 · M4 | 42 tests passed on Windows. The plan batch is the fourth local commit on the integration worktree. |
 
 ### Implementation and evidence
 
@@ -90,6 +91,11 @@
 
 - T13 plan reference acceptance. The Maven Wrapper passed 42 tests on Java 21 with H2, and all eight plan tests passed separately on PostgreSQL 17.12 after applying both migrations to the reference schema. A live Spring-to-FastAPI mock run returned 200 for unsaved advice, 201 with seven days for a weekly plan, 200 for owner history and detail, 404 for a foreign detail request, and 204 after deletion.
 
+- T13 plans workstation acceptance. On 2026-12-07, the Maven Wrapper passed all 42 tests on Windows, including the eight plan workflow tests.
+- T14 adds the authenticated Next.js `/nutrition` page, desktop and mobile navigation, and the client profile form. It reuses the app session guard, shared components and HTTP client. Form options use the current Nutrition catalogue identifiers. The form handles unconfigured, loading, error, saved, and conflict states. When a save returns 409 it retains the draft and requires an explicit reload before saving again. Unknown screening answers remain explicit.
+
+- T14 reference acceptance passed ESLint, TypeScript and the Next.js production build. Chromium against the running Spring backend verified unauthenticated redirect, first-save validation, a real profile save and reload, preservation of unsaved changes on HTTP 409, retry after a load failure, and mobile navigation without horizontal overflow at 320 px. No frontend dependencies were added.
+
 ### Integration dependencies
 
 - DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
@@ -98,5 +104,5 @@
 
 ### Next action
 
-1. Apply the T13 plan batch and run `backend/mvnw.cmd test` on Windows. Expected 42 tests.
-2. After T13 acceptance, continue with T14 and T15 for Next.js integration and verify the full synthetic workflow from a browser.
+1. Apply the T14 frontend batch on Windows. Run `npm ci`, `npm run lint` and `npm run build` from `frontend/`, then smoke-test a profile save against Spring.
+2. Continue T15 with assessment selection, synthetic generation, the result, and owner history and deletion.
