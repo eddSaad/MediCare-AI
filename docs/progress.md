@@ -4,8 +4,8 @@
 
 | Item | State |
 | --- | --- |
-| Specification | Nutrition cahier des charges V1.0, §§21, 22 and 27 for T14 |
-| Active milestone | M5 · T14 — Responsive Nutrition profile and navigation implemented. Plan generation and history UI follow in T15. |
+| Specification | Nutrition cahier des charges V1.0, §§21, 22 and 27 for T15 |
+| Active milestone | M5 · T15 — Synthetic generation, result and history UI implemented. Live Windows acceptance and Compose integration follow. |
 | GitHub snapshot at T02 kickoff | `main`: `b4035ce5eb390f7b2d6a03a3305db1839cccb75c`. `feature/integration`: `979eb01f255bc53840d3001eb72bebdb5e2149a9`. Integration was 9 commits ahead and 2 behind. |
 | T01 · M0 | Specification reread, repo state audited, decision and progress logs prepared for user review and versioning. |
 | T02 · M1 | Acceptance checks passed on the Windows workstation and in Docker Desktop. Local commit `7e7e5b6` on `local/nutrition-t02`. |
@@ -96,6 +96,10 @@
 
 - T14 reference acceptance passed ESLint, TypeScript and the Next.js production build. Chromium against the running Spring backend verified unauthenticated redirect, first-save validation, a real profile save and reload, preservation of unsaved changes on HTTP 409, retry after a load failure, and mobile navigation without horizontal overflow at 320 px. No frontend dependencies were added.
 
+- T14 workstation acceptance. The user confirmed the Nutrition page working on Windows after pointing Next.js to the T13 Spring backend in the integration worktree on port 8081. The UI is the fifth local commit on that branch.
+- T15 adds the assessment shortcut with preselection, preview messaging, versioned generation, recommendation and provenance display, paginated history, owner detail and confirmed deletion. Advice and referrals stay outside history. The UI labels the synthetic result and displays portions and preparation. Estimates remain stored in the backend engine payload and are not exposed by the current public DTO.
+- T15 reference acceptance. ESLint and the production Next.js build passed. Chromium against HTTP fixtures matching the Spring contract covered the guest redirect, assessment preselection, advice and referral, 503 recovery, a seven-day program and history, stale indication, responsive layout at 320 px, canceled and confirmed deletion, 404, and the empty assessment state. The separate T13 live Spring-to-FastAPI and ownership tests remain the backend evidence. The three-service Windows browser smoke test is pending.
+
 ### Integration dependencies
 
 - DEP-01 / T11 — The standalone contribution is already on `feature/integration`. Base T12 on this branch. The separate platform merge into `main` remains pending. At the post-PR check, integration was 11 commits ahead of and 2 behind `main`.
@@ -104,5 +108,5 @@
 
 ### Next action
 
-1. Apply the T14 frontend batch on Windows. Run `npm ci`, `npm run lint` and `npm run build` from `frontend/`, then smoke-test a profile save against Spring.
-2. Continue T15 with assessment selection, synthetic generation, the result, and owner history and deletion.
+1. Apply the T15 frontend batch on Windows, run lint and the production build, and smoke-test the three local services with a synthetic account, profile and assessment.
+2. Continue T16 with Compose configuration, a private Nutrition service, startup checks and synthetic demo flags.

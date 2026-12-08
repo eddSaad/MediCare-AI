@@ -88,6 +88,7 @@ function Result() {
 
       <div className="row-wrap">
         {previous && <Link href={`/history?compare=${previous.id},${assessment.id}`} className="btn btn-primary">Comparer avec le résultat précédent</Link>}
+        <Link href={`/nutrition?assessmentId=${assessment.id}`} className="btn btn-primary">Ouvrir Nutrition</Link>
         <Link href="/history" className="btn btn-secondary">Voir l’historique</Link>
         <Link href="/dashboard" className="btn btn-ghost">Retour au tableau de bord</Link>
       </div>

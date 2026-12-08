@@ -186,3 +186,61 @@ export interface NutritionProfileData {
 export type NutritionProfile =
   | { configured: false; version: 0; updatedAt: null; profile: null }
   | { configured: true; version: number; updatedAt: string; profile: NutritionProfileData };
+
+export type NutritionPlanType = "advice" | "daily" | "weekly";
+export type NutritionPlanStatus = "VALID" | "GENERAL_ONLY" | "REFERRED";
+
+export interface NutritionPlanSummary {
+  id: number;
+  assessmentId: number | null;
+  planType: NutritionPlanType;
+  status: "VALID";
+  profileVersion: number;
+  stale: boolean;
+  syntheticDemo: boolean;
+  createdAt: string;
+}
+
+export interface NutritionPlanPage {
+  items: NutritionPlanSummary[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface NutritionPlanResult {
+  plan: NutritionPlanSummary | null;
+  recommendation: {
+    syntheticDemo: boolean;
+    saved: boolean;
+    requestId: string;
+    planType: NutritionPlanType;
+    status: NutritionPlanStatus;
+    provider: string;
+    recommendations: string[] | null;
+    warnings: string[] | null;
+    sourceIds: string[] | null;
+    reasonCodes: string[] | null;
+    message: string | null;
+    days: {
+      day: number;
+      meals: {
+        slot: string;
+        title: string;
+        ingredients: { foodId: string; label: string; quantity: number; unit: string }[];
+        preparation: string | null;
+      }[];
+    }[];
+  };
+  provenance: {
+    schemaVersion: string;
+    model: string | null;
+    engineVersion: string | null;
+    rulesVersion: string | null;
+    promptVersion: string | null;
+    knowledgeVersion: string | null;
+    catalogVersion: string | null;
+    generatedAt: string;
+  };
+}

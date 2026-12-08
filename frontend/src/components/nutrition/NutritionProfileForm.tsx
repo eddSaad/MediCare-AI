@@ -69,7 +69,10 @@ function SelectOptions<T extends string>({ labels }: { labels: Record<T, string>
   return options(labels).map(({ value, label }) => <option key={value} value={value}>{label}</option>);
 }
 
-export function NutritionProfileForm({ initial }: { initial: NutritionProfile }) {
+export function NutritionProfileForm({ initial, onSaved }: {
+  initial: NutritionProfile;
+  onSaved?: (profile: NutritionProfile) => void;
+}) {
   const [saved, setSaved] = useState(initial);
   const [profile, setProfile] = useState(initial.profile ?? EMPTY_NUTRITION_PROFILE);
   const [errors, setErrors] = useState<Errors>({});
@@ -118,6 +121,7 @@ export function NutritionProfileForm({ initial }: { initial: NutritionProfile })
       });
       setSaved(response);
       setProfile(response.profile ?? EMPTY_NUTRITION_PROFILE);
+      onSaved?.(response);
       setMessage("Profil nutritionnel enregistré.");
     } catch (error) {
       if (error instanceof ApiError && error.code === "nutrition_profile_version_conflict") {
@@ -145,6 +149,7 @@ export function NutritionProfileForm({ initial }: { initial: NutritionProfile })
       setConflict(false);
       setErrors({});
       setFailure("");
+      onSaved?.(latest);
       setMessage("Dernière version chargée.");
     } catch {
       setFailure("Rechargement impossible. Vous pouvez réessayer.");
