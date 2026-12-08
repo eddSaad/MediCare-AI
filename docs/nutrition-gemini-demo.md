@@ -23,7 +23,7 @@ Create a Gemini API key in a Google AI Studio Free Tier project and confirm that
 .\.venv\Scripts\python.exe -m tools.run_gemini_demo --live --model gemini-3.5-flash-lite
 ```
 
-Paste the key only at the hidden terminal prompt. Do not put it in source code, Git, PowerShell arguments or a message. A successful run prints `VALID provider=gemini model=gemini-3.5-flash-lite days=1 meals=3 mode=live prompt=synthetic-plan-v1`. Record that line or the sanitized error. Google says content submitted to unpaid services can be used for product improvement. Keep this probe synthetic. [Gemini API terms](https://aistudio.google.com/docs/terms)
+Paste the key only at the hidden terminal prompt. Do not put it in source code, Git, PowerShell arguments or a message. A successful run prints `VALID provider=gemini model=gemini-3.5-flash-lite days=1 meals=3 mode=live prompt=synthetic-plan-v2`. Record that line or the sanitized error. Google says content submitted to unpaid services can be used for product improvement. Keep this probe synthetic. [Gemini API terms](https://aistudio.google.com/docs/terms)
 
 | Diagnostic | Meaning |
 | --- | --- |
@@ -55,8 +55,13 @@ powershell -NoProfile -Command "$key = Read-Host 'Gemini API key' -AsSecureStrin
 Use a model available to your Google AI Studio project that supports structured
 output. The hidden prompt passes the key only through the local process
 environment. The FastAPI lifespan owns a shared HTTP client and closes it on
-shutdown. The filtered catalogue IDs and allowed units, meal slots and day count
-are sent to Gemini. Eligibility, draft validation and enrichment run in FastAPI.
+shutdown. Gemini receives the filtered IDs, their names, categories, budget bands, allowed
+units and demo quantity limits. It also receives the meal slots, day count and
+the synthetic fixture's cuisine, budget level and cooking-time preference. The
+latter preferences guide generation. Eligibility, draft validation and
+enrichment run in FastAPI. Catalog 1.1 defines the maximum quantity per food and
+unit in one meal. These values are synthetic test ceilings. An excessive
+quantity returns `502 nutrition_invalid_output` and the draft is discarded.
 
 In a new Command Prompt from the repository root:
 

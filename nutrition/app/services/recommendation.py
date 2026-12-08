@@ -7,6 +7,7 @@ from app.knowledge.datasets import FoodCatalog, StaticAdvice
 from app.providers.base import (
     CandidateIngredient,
     GenerationContext,
+    GenerationPreferences,
     InvalidProviderOutput,
     ProviderUnavailable,
     RecommendationProvider,
@@ -119,9 +120,11 @@ class RecommendationService:
         slots = DEFAULT_SLOTS + ("snack",) if profile.meals_per_day == 4 else DEFAULT_SLOTS
         context = GenerationContext(
             day_count=1 if request.plan_type == "daily" else 7, slots=slots,
-            candidates=tuple(
-                CandidateIngredient(food_id=food.food_id, units=tuple(food.units))
-                for food in selection.candidates
+            candidates=tuple(CandidateIngredient.from_food(food) for food in selection.candidates),
+            preferences=GenerationPreferences(
+                cuisine=profile.cuisine,
+                budget_level=profile.budget_level,
+                cooking_time_minutes=profile.cooking_time_minutes,
             ),
         )
 

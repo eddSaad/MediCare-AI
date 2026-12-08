@@ -22,7 +22,7 @@ SLOT_LABELS = {
 
 class DraftIngredient(ResponseModel):
     food_id: Code
-    quantity: float = Field(gt=0)
+    quantity: float = Field(gt=0, allow_inf_nan=False)
     unit: IngredientUnit
 
 
@@ -59,6 +59,9 @@ def validate_draft(
                 raise ValueError("Provider output repeats an ingredient within a meal")
             for item in meal.ingredients:
                 food = require_candidate_food(selection, item.food_id, item.unit)
+                maximum = food.demo_max_quantity_by_unit.get(item.unit)
+                if maximum is not None and item.quantity > maximum:
+                    raise ValueError("Provider quantity exceeds the demo limit for this food and unit")
                 ingredients.append(
                     PlanIngredient(
                         food_id=food.food_id,

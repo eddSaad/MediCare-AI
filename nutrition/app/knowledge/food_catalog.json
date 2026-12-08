@@ -1,5 +1,5 @@
 {
-  "catalog_version": "1.0",
+  "catalog_version": "1.1",
   "foods": [
     {
       "food_id": "F001",
@@ -16,6 +16,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 200
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -34,6 +37,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 200
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -52,6 +58,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 200
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -72,6 +81,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 200
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -90,6 +102,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 200
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -108,6 +123,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -126,6 +144,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -144,6 +165,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -162,6 +186,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -180,6 +207,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -198,6 +228,9 @@
       "units": [
         "ml"
       ],
+      "demo_max_quantity_by_unit": {
+        "ml": 30
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -218,6 +251,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 300
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -239,6 +275,9 @@
       "units": [
         "portion"
       ],
+      "demo_max_quantity_by_unit": {
+        "portion": 3
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -259,6 +298,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -277,6 +319,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 300
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -298,6 +343,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 60
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -319,6 +367,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 60
+      },
       "availability_ma": "variable",
       "budget_band": "variable"
     },
@@ -339,6 +390,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 60
+      },
       "availability_ma": "common",
       "budget_band": "variable"
     },
@@ -357,6 +411,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 350
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     },
@@ -375,6 +432,9 @@
       "units": [
         "g"
       ],
+      "demo_max_quantity_by_unit": {
+        "g": 150
+      },
       "availability_ma": "common",
       "budget_band": "lower_cost_candidate"
     }

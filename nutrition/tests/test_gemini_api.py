@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.config import Settings
+from app.knowledge.datasets import load_food_catalog
 from app.main import create_app
 
 ROUTE = "/api/v1/nutrition/recommend"
@@ -44,16 +45,18 @@ def application(settings, handler):
     )
 
 
-def provider_draft(request, *, use_unknown_food=False):
+def provider_draft(request, *, use_unknown_food=False, oil_quantity=None):
     body = json.loads(request.content)
     context = json.loads(body["contents"][0]["parts"][0]["text"])
-    assert set(context) == {"candidates", "day_count", "slots"}
+    assert set(context) == {"candidates", "day_count", "slots", "preferences"}
     food = context["candidates"][0]
     ingredient = {
         "food_id": "UNLISTED_FOOD" if use_unknown_food else food["food_id"],
         "unit": food["units"][0],
         "quantity": 1,
     }
+    if oil_quantity is not None:
+        ingredient = {"food_id": "F011", "unit": "ml", "quantity": oil_quantity}
     draft = {"days": [
         {"day": day, "meals": [
             {"slot": slot, "ingredients": [ingredient]} for slot in context["slots"]
@@ -89,8 +92,22 @@ async def test_plan_uses_configured_gemini_provider(payload, plan_type, day_coun
         assert request.url.path.endswith(f"/{MODEL}:generateContent")
         assert request.headers["x-goog-api-key"] == TEST_KEY
         assert TEST_KEY not in str(request.url)
-        for field in ("patient", "assessment", "request_id", "nutrition_profile"):
+        for field in (
+            "patient", "assessment", "request_id", "nutrition_profile", "screening", "allergies",
+        ):
             assert field not in request.content.decode()
+        body = json.loads(request.content)
+        context = json.loads(body["contents"][0]["parts"][0]["text"])
+        assert context["preferences"] == {
+            key: payload["nutrition_profile"][key]
+            for key in ("cuisine", "budget_level", "cooking_time_minutes")
+        }
+        assert "F016" not in {food["food_id"] for food in context["candidates"]}
+        oil = next(food for food in context["candidates"] if food["food_id"] == "F011")
+        catalogue_oil = next(food for food in load_food_catalog().foods if food.food_id == "F011")
+        assert oil["name_fr"] == catalogue_oil.name_fr
+        assert oil["category"] == "fat"
+        assert oil["demo_max_quantity_by_unit"] == catalogue_oil.demo_max_quantity_by_unit
         return provider_draft(request)
 
     app = application(gemini_settings(), handler)
@@ -108,7 +125,8 @@ async def test_plan_uses_configured_gemini_provider(payload, plan_type, day_coun
     assert len(body["days"]) == day_count
     assert body["metadata"]["provider"] == "gemini"
     assert body["metadata"]["model"] == MODEL
-    assert body["metadata"]["prompt_version"] == "synthetic-plan-v1"
+    assert body["metadata"]["prompt_version"] == "synthetic-plan-v2"
+    assert body["metadata"]["catalog_version"] == "1.1"
     assert TEST_KEY not in result.text
 
 
@@ -164,3 +182,24 @@ async def test_gemini_failures_are_sanitized(payload, failure, status, code):
     assert result.status_code == status
     assert result.json()["error"]["code"] == code
     assert TEST_KEY not in result.text
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("quantity,status", [(30, 200), (30.1, 502), (250, 502)])
+async def test_oil_quantity_must_stay_within_catalogue_limit(payload, quantity, status):
+    def handler(request):
+        return provider_draft(request, oil_quantity=quantity)
+
+    payload["plan_type"] = "daily"
+    app = application(gemini_settings(), handler)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test") as client:
+            result = await client.post(ROUTE, json=payload)
+
+    assert result.status_code == status
+    body = result.json()
+    if status == 200:
+        assert body["days"][0]["meals"][0]["ingredients"][0]["quantity"] == quantity
+    else:
+        assert body["error"]["code"] == "nutrition_invalid_output"
+        assert "days" not in body

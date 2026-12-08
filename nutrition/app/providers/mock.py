@@ -22,8 +22,12 @@ class MockProvider:
                 for offset in range(ingredient_count):
                     candidate = context.candidates[(start + offset) % candidate_count]
                     unit = candidate.units[0]
+                    quantity = MOCK_QUANTITIES[unit]
+                    maximum = candidate.demo_max_quantity_by_unit.get(unit)
+                    if maximum is not None:
+                        quantity = min(quantity, maximum)
                     ingredients.append(
-                        {"food_id": candidate.food_id, "quantity": MOCK_QUANTITIES[unit], "unit": unit}
+                        {"food_id": candidate.food_id, "quantity": quantity, "unit": unit}
                     )
                 meals.append({"slot": slot, "ingredients": ingredients})
             days.append({"day": day_index + 1, "meals": meals})

@@ -1,5 +1,14 @@
 # MediCare AI Nutrition progress
 
+## 2026-12-08 · Gemini meal context and demo portion limits
+
+- Starting point: local Gemini demo commit `6d6544d`, with 197 Windows tests and successful live synthetic browser runs.
+- Catalog 1.1 adds a finite positive demo maximum per food and unit. FastAPI rejects malformed or excessive portions before computing nutrients or returning a plan. These ceilings bound synthetic output and have no clinical review. Catalog 1.0 fixtures and previously stored plans remain readable.
+- Prompt `synthetic-plan-v2` receives allowed food names, categories, budget bands and portion ceilings, plus the fixture's cuisine, budget level and cooking-time preference. The latter preferences guide generation. The server checks portion ceilings and the existing plan constraints.
+- Changed files under `nutrition/` cover the catalogue and versioned model, provider context and prompt, recommendation service, plan validator, mock provider, CLI probe and existing test modules. The frontend and Spring interfaces require no changes.
+- Reference verification on Python 3.12 reported 204 tests passing with warnings as errors. API tests cover the exact oil ceiling, a small excess and the 250 ml regression. Live Windows runs for both plan sizes and the qualitative meal review are pending.
+- Next action: apply this patch to the Gemini branch and rerun the Windows regression suite, followed by daily and weekly synthetic generation. Record the results before the next commit.
+
 ## 2026-12-07
 
 | Item | State |

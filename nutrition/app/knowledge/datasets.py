@@ -8,6 +8,7 @@ from app.schemas.response import IngredientUnit
 
 DATA_DIRECTORY = Path(__file__).resolve().parent
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+DemoQuantity = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 Allergen = Literal[
     "MILK", "EGG", "FISH", "CRUSTACEAN_SHELLFISH", "TREE_NUT",
     "PEANUT", "WHEAT", "SOY", "SESAME",
@@ -31,25 +32,30 @@ class Food(DatasetModel):
     vegan: bool
     halal_status: Literal["candidate", "requires_verification"]
     units: list[IngredientUnit] = Field(min_length=1)
+    demo_max_quantity_by_unit: dict[IngredientUnit, DemoQuantity] = Field(default_factory=dict)
     availability_ma: Literal["common", "variable"]
     budget_band: Literal["lower_cost_candidate", "variable"]
 
     @model_validator(mode="after")
-    def validate_diet_flags(self) -> Self:
+    def validate_food(self) -> Self:
         if self.vegan and not self.vegetarian:
             raise ValueError("A vegan ingredient must also be vegetarian")
+        if self.demo_max_quantity_by_unit and set(self.demo_max_quantity_by_unit) != set(self.units):
+            raise ValueError("Demo portion limits must cover exactly the allowed units")
         return self
 
 
 class FoodCatalog(DatasetModel):
-    catalog_version: Literal["1.0"]
+    catalog_version: Literal["1.0", "1.1"]
     foods: list[Food] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_unique_ids(self) -> Self:
+    def validate_catalog(self) -> Self:
         ids = {food.food_id for food in self.foods}
         if len(ids) != len(self.foods):
             raise ValueError("Food identifiers must be unique")
+        if self.catalog_version == "1.1" and any(not food.demo_max_quantity_by_unit for food in self.foods):
+            raise ValueError("Catalogue 1.1 requires demo portion limits for every food")
         return self
 
 

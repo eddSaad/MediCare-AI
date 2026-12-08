@@ -49,10 +49,15 @@ async def test_gemini_probe_sends_only_allowlisted_synthetic_context():
 
         body = json.loads(request.content)
         context = json.loads(body["contents"][0]["parts"][0]["text"])
-        assert set(context) == {"day_count", "slots", "candidates"}
+        assert set(context) == {"day_count", "slots", "candidates", "preferences"}
         assert context["day_count"] == 1
         assert set(food["food_id"] for food in context["candidates"]) == DEMO_FOOD_IDS
-        assert all(set(food) == {"food_id", "units"} for food in context["candidates"])
+        assert context["preferences"] is None
+        for food in context["candidates"]:
+            assert set(food) == {
+                "food_id", "units", "name_fr", "category", "budget_band", "demo_max_quantity_by_unit",
+            }
+            assert set(food["demo_max_quantity_by_unit"]) == set(food["units"])
 
         config = body["generationConfig"]
         assert config["responseMimeType"] == "application/json"
