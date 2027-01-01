@@ -50,8 +50,8 @@ export default function LandingPage() {
           <div className="hero-art col gap-16" aria-hidden="true">
             <span className="t-label">Comment se présente un résultat</span>
             <div className="row between">
-              <span className="t-num">— %</span>
-              <span className="badge badge-neutral">Probabilité estimée</span>
+              <span className="t-num">— / 100</span>
+              <span className="badge badge-neutral">Score de risque</span>
             </div>
             <div className="grid-3" style={{ gap: 12 }}>
               {["IMC", "HbA1c", "Glycémie"].map((label) => (
@@ -92,7 +92,7 @@ export default function LandingPage() {
           <article className="card card-pad col gap-12">
             <h2 className="t-h2">Une estimation, pas un diagnostic</h2>
             <p className="muted">
-              MediCare AI calcule une probabilité à partir des informations que vous saisissez. Seul un médecin peut poser
+              MediCare AI calcule un score de risque à partir des informations que vous saisissez. Seul un médecin peut poser
               un diagnostic. Consultez un professionnel de santé pour toute question.
             </p>
           </article>

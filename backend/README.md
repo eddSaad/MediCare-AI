@@ -40,8 +40,8 @@ A first administrator is created at startup: `admin@medicare.ma` / `Admin12345` 
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/medicare`, `medicare`, `medicare` | PostgreSQL connection |
 | `JWT_SECRET` | dev value | HS256 key, 32+ characters |
 | `CORS_ORIGINS` | `http://localhost:3000` | Frontend origin |
-| `ML_MODE` | `static` | `static` = placeholder answering 0.0, `remote` = call the model service |
-| `ML_BASE_URL` | `http://localhost:8000` | Model service URL (`POST /predict`) |
+| `ML_MODE` | `static` | `static` = placeholder answering 0.0, `remote` = call the model service (default in Docker Compose) |
+| `ML_BASE_URL` | `http://localhost:8000` | Model service URL (`POST /api/v1/predictions/diabetes`) |
 
 ## Endpoints
 

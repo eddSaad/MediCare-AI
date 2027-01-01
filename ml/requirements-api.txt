@@ -1,0 +1,10 @@
+# Installed in the Docker image: only what the prediction API needs
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+# Must stay the version the model was saved with
+scikit-learn==1.6.1
+joblib==1.6.0

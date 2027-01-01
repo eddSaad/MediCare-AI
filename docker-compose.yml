@@ -1,4 +1,4 @@
-# Whole platform: PostgreSQL + Spring Boot + Next.js + private Nutrition.
+# Whole platform: PostgreSQL + Spring Boot + Next.js + private ML and Nutrition.
 #   docker compose up --build        -> http://localhost:3000
 # Settings can be overridden in a .env file next to this one (see .env.example).
 
@@ -50,9 +50,9 @@ services:
       CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@medicare.ma}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
-      # static = placeholder model (0.0); remote = call the ML service at ML_BASE_URL
-      ML_MODE: ${ML_MODE:-static}
-      ML_BASE_URL: ${ML_BASE_URL:-http://host.docker.internal:8000}
+      # remote = call the ML service at ML_BASE_URL; static = placeholder model (0.0)
+      ML_MODE: ${ML_MODE:-remote}
+      ML_BASE_URL: ${ML_BASE_URL:-http://ml:8000}
       NUTRITION_ENABLED: ${NUTRITION_ENABLED:-false}
       NUTRITION_BASE_URL: http://nutrition:8001
     extra_hosts:
@@ -61,12 +61,16 @@ services:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     networks:
       - default
+      - ml-private
       - nutrition-private
     depends_on:
       postgres:
         condition: service_healthy
       nutrition:
         condition: service_healthy
+      # Not service_healthy: without the model only assessments fail, with a clear error
+      ml:
+        condition: service_started
     healthcheck:
       # An anonymous request must reach Spring Security and receive 401.
       test:
@@ -80,6 +84,15 @@ services:
       timeout: 4s
       start_period: 60s
       retries: 12
+
+  ml:
+    build: ./ml
+    environment:
+      MODEL_PATH: /models/diabetes_risk_model.joblib
+    volumes:
+      - ./models:/models:ro
+    networks:
+      - ml-private
 
   nutrition:
     build: ./nutrition
@@ -116,6 +129,8 @@ services:
       retries: 12
 
 networks:
+  ml-private:
+    internal: true
   nutrition-private:
     internal: true
 

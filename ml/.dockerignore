@@ -1,0 +1,13 @@
+.env*
+venv/
+.venv/
+**/__pycache__/
+.pytest_cache/
+data/
+models/
+# The image only serves predictions: no tests, training or S3 pipeline
+app/services/tests/
+app/services/ingestion/
+app/services/processing/
+app/services/storage/
+app/services/ml/medicareai_train.py

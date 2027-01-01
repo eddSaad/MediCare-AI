@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-/** Placeholder used until the model is deployed: always answers probability 0.0. */
+/** Placeholder to develop without the model service: always answers probability 0.0. */
 @Component
 @ConditionalOnProperty(name = "ml.mode", havingValue = "static", matchIfMissing = true)
 public class StaticPredictionClient implements PredictionClient {

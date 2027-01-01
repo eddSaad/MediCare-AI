@@ -1,24 +1,24 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
-from app.services.processing.pipeline import run_pipeline
-from app.services.ingestion.download_nhanes import main as download_nhanes
+from app.services.ml.constants import MODEL_NAME, MODEL_VERSION
+from app.services.ml.errors import model_unavailable, validation_error
+from app.services.ml.prediction_service import (
+    ModelUnavailableError,
+    init_model,
+    is_model_ready
+)
 from app.services.ml.routes import router as prediction_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Checking NHANES datasets in S3...")
-    download_nhanes()
-    print("NHANES ingestion completed.")
-
-    print("Start processing pipeline...")
-    run_pipeline()
-    print("Processing pipeline completed.")
+    # Only the model: the data pipeline is a separate command (app.services.processing.run)
+    init_model()
 
     yield
-
-    print("Shutting down application...")
 
 
 app = FastAPI(
@@ -30,8 +30,23 @@ app = FastAPI(
 
 
 app.include_router(prediction_router)
+app.add_exception_handler(RequestValidationError, validation_error)
+app.add_exception_handler(ModelUnavailableError, model_unavailable)
 
 
 @app.get("/")
 def root():
     return {"message": "Welcome to MediCare AI"}
+
+
+@app.get("/health")
+def health():
+    ready = is_model_ready()
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={
+            "status": "ok" if ready else "model_unavailable",
+            "model_name": MODEL_NAME,
+            "model_version": MODEL_VERSION
+        }
+    )

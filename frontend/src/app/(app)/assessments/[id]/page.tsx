@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Info } from "lucide-react";
+import { DiabetesRangeAlert } from "@/components/ui/DiabetesRangeAlert";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { RiskGauge } from "@/components/ui/RiskGauge";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { ErrorBanner, Skeleton } from "@/components/ui/states";
 import { RecordSummary } from "@/components/history/RecordSummary";
 import { assessmentApi } from "@/lib/api";
-import { formatDate, formatPercent } from "@/lib/format";
+import { formatDate, formatScore } from "@/lib/format";
 import { RISK_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import { RequireSession } from "@/components/layout/RequireSession";
@@ -45,7 +46,7 @@ function Result() {
         <div className="banner banner-warn">
           <Info size={20} aria-hidden="true" />
           <span>
-            <strong>Modèle en mode aperçu.</strong> Le modèle actuellement branché est statique et renvoie toujours 0 %. Ce
+            <strong>Modèle en mode aperçu.</strong> Le modèle actuellement branché est statique et renvoie toujours 0. Ce
             résultat ne reflète pas encore votre risque. Vos mesures sont bien enregistrées.
           </span>
         </div>
@@ -54,7 +55,7 @@ function Result() {
       <section className="card card-pad row-wrap gap-24" style={{ alignItems: "center" }}>
         <div className="col gap-8" style={{ alignItems: "center" }}>
           <RiskGauge probability={assessment.probability} label={assessment.riskLabel} preview={assessment.preview} />
-          <span className="t-sm muted">probabilité estimée</span>
+          <span className="t-sm muted">score de risque</span>
         </div>
         <dl className="grid-2 grow" style={{ margin: 0, gap: 16 }}>
           <div className="col gap-4">
@@ -77,11 +78,12 @@ function Result() {
             <div className="col gap-4 full">
               <dt className="t-label">Précédent ({formatDate(previous.createdAt)})</dt>
               <dd className="strong" style={{ margin: 0 }}>
-                {formatPercent(previous.probability)} · {previous.preview ? "Aperçu" : RISK_LABELS[previous.riskLabel]}
+                {formatScore(previous.probability)} · {previous.preview ? "Aperçu" : RISK_LABELS[previous.riskLabel]}
               </dd>
             </div>
           )}
         </dl>
+        <DiabetesRangeAlert assessment={assessment} />
       </section>
 
       <Disclaimer />
@@ -95,8 +97,12 @@ function Result() {
 
       <section className="card card-pad col gap-16">
         <div className="col gap-4">
-          <h2 className="t-h2">Données utilisées</h2>
+          <h2 className="t-h2">Données saisies</h2>
           <p className="t-sm muted">Dossier de mesures du {formatDate(assessment.healthRecord.recordedAt)}</p>
+          <p className="t-sm muted">
+            Le score utilise l’âge, le sexe, le niveau d’études, l’IMC, le rapport taille / hanches, la tension et le
+            cholestérol élevés. Les autres réponses ne changent pas le score.
+          </p>
         </div>
         <RecordSummary record={assessment.healthRecord} />
       </section>

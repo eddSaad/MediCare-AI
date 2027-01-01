@@ -1,11 +1,7 @@
-fastapi
-uvicorn[standard]
-pandas
-numpy
-pydantic
-python-multipart
-httpx
-requests
-boto3
-scikit-learn==1.6.1
-joblib
+-r requirements-api.txt
+# Data pipeline
+boto3==1.44.18
+requests==2.34.2
+# Tests
+httpx==0.29.0
+pytest==9.2.0

@@ -91,6 +91,8 @@ export interface Assessment {
   modelVersion: string;
   predictionId: string;
   preview: boolean;
+  /** Lab values in the diabetes range, whatever the score is. */
+  diabetesRangeTests: LabTestType[];
   healthRecord: HealthRecord;
 }
 
