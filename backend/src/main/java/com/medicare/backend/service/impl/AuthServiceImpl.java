@@ -10,6 +10,7 @@ import com.medicare.backend.entity.enums.Role;
 import com.medicare.backend.exception.ApiException;
 import com.medicare.backend.repository.UserProfileRepository;
 import com.medicare.backend.repository.UserRepository;
+import com.medicare.backend.security.LoginLimiter;
 import com.medicare.backend.security.TokenService;
 import com.medicare.backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserProfileRepository profileRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final LoginLimiter loginLimiter;
 
     @Override
     @Transactional
@@ -43,10 +45,12 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request) {
+    public AuthResponse login(LoginRequest request, String clientAddress) {
+        loginLimiter.attempt(request.email(), clientAddress);
         User user = userRepository.findByEmailIgnoreCase(request.email().trim())
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPassword()))
                 .orElseThrow(() -> ApiException.unauthorized("Invalid email or password"));
+        loginLimiter.reset(request.email(), clientAddress);
         if (!user.isEnabled()) {
             throw ApiException.forbidden("account_disabled", "This account is disabled");
         }
@@ -56,7 +60,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void requestPasswordReset(String email) {
         // No mail server yet: the request is only logged. The answer never reveals if the account exists.
-        log.info("Password reset requested for {}", email);
+        log.info("Password reset requested");
     }
 
     private AuthResponse toAuthResponse(User user) {

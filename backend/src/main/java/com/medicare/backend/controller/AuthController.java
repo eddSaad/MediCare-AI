@@ -5,6 +5,7 @@ import com.medicare.backend.dto.auth.ForgotPasswordRequest;
 import com.medicare.backend.dto.auth.LoginRequest;
 import com.medicare.backend.dto.auth.RegisterRequest;
 import com.medicare.backend.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,8 +26,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        return authService.login(request, http.getRemoteAddr());
     }
 
     @PostMapping("/forgot-password")

@@ -8,6 +8,15 @@ import { Field } from "@/components/ui/fields";
 import { ErrorBanner } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
 
+function loginError(err: unknown) {
+  if (err instanceof ApiError) {
+    if (err.code === "account_disabled") return "Ce compte est désactivé. Contactez un administrateur.";
+    if (err.status === 429) return "Trop de tentatives. Réessayez dans quelques minutes.";
+    if (err.status === 401 || err.status === 422) return "E-mail ou mot de passe incorrect.";
+  }
+  return "Connexion impossible pour le moment. Réessayez plus tard.";
+}
+
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
@@ -25,9 +34,7 @@ export default function LoginPage() {
       // An empty profile means the user never went through onboarding
       router.push(profile.completionPercent === 0 ? "/onboarding" : "/dashboard");
     } catch (err) {
-      setError(err instanceof ApiError && err.code === "account_disabled"
-        ? "Ce compte est désactivé. Contactez un administrateur."
-        : "E-mail ou mot de passe incorrect.");
+      setError(loginError(err));
       setLoading(false);
     }
   }

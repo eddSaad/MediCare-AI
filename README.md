@@ -86,6 +86,19 @@ docker compose --profile rag up --build
 - Each user can ask 10 questions per 10 minutes (`RAG_MAX_QUESTIONS`). The count is in memory, for one backend instance.
 - The `rag` service has no published port. Its outbound network is meant for Gemini, but Compose cannot restrict the destination.
 
+## Start everything on one computer
+
+```bash
+scripts/start-local.sh              # add --with-rag for the assistant
+scripts/stop-local.sh
+```
+
+PostgreSQL and pgvector run in Docker. The other services run directly, which needs less memory and disk than the full Docker stack. The script waits for each service, and stops what it started if one fails. Logs are in `.local/logs`. Stopping keeps the data.
+
+It needs the `postgres:17` and `pgvector/pgvector:pg17` images, Java 21, Node 22 or later with `npm ci` done in `frontend/`, and a Python environment with the packages of `ml/requirements-api.txt` plus `pydantic-settings` (`medicareai/`, or set `ML_PYTHON`). The assistant also needs `RAG/requirements.txt` (`RAG/RAG/`, or set `RAG_PYTHON`).
+
+Tests: `cd backend && ./mvnw test`, `cd frontend && npm test`.
+
 ## Run without Docker (development)
 
 ```bash

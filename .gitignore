@@ -21,3 +21,6 @@ medicareai/
 
 # Source PDFs stay local
 RAG/doc/*.pdf
+
+# Logs and process numbers of scripts/start-local.sh
+.local/
