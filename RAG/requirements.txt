@@ -1,0 +1,9 @@
+langchain
+langchain-community
+langchain-postgres
+psycopg[binary]
+pypdf
+pydantic-settings
+langchain-text-splitters
+sentence-transformers
+langchain-google-genai
