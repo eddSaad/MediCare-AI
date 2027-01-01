@@ -22,6 +22,7 @@ public class ProdSettingsCheck implements BeanFactoryPostProcessor, EnvironmentA
 
     private static final int MIN_SECRET_BYTES = 32;
     private static final int MIN_ADMIN_PASSWORD_LENGTH = 12;
+    private static final int MAX_BCRYPT_BYTES = 72;
     // Values published in this repository
     private static final Set<String> KNOWN_VALUES = Set.of(
             "dev-only-secret-change-me-please-32chars-min",
@@ -48,6 +49,9 @@ public class ProdSettingsCheck implements BeanFactoryPostProcessor, EnvironmentA
         String adminPassword = required("ADMIN_PASSWORD", "app.admin.password", problems);
         if (!adminPassword.isEmpty() && adminPassword.length() < MIN_ADMIN_PASSWORD_LENGTH) {
             problems.add("ADMIN_PASSWORD is shorter than " + MIN_ADMIN_PASSWORD_LENGTH + " characters");
+        }
+        if (adminPassword.getBytes(StandardCharsets.UTF_8).length > MAX_BCRYPT_BYTES) {
+            problems.add("ADMIN_PASSWORD is longer than " + MAX_BCRYPT_BYTES + " bytes");
         }
         required("ADMIN_EMAIL", "app.admin.email", problems);
         required("DB_PASSWORD", "spring.datasource.password", problems);

@@ -7,9 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Field } from "@/components/ui/fields";
 import { ErrorBanner } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
-
-// Same rule as the backend: 8 characters minimum, including a digit
-const isStrongEnough = (password: string) => password.length >= 8 && /\d/.test(password);
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -22,13 +20,13 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const passwordError = submitted && !isStrongEnough(password) ? "8 caractères minimum, dont un chiffre." : undefined;
+  const passwordError = submitted ? passwordProblem(password) : undefined;
   const confirmError = submitted && confirm !== password ? "Les mots de passe ne correspondent pas." : undefined;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (!isStrongEnough(password) || confirm !== password || !accepted) return;
+    if (passwordProblem(password) || confirm !== password || !accepted) return;
     setError("");
     setLoading(true);
     try {
@@ -52,7 +50,7 @@ export default function RegisterPage() {
       <Field id="email" label="Adresse e-mail">
         <input id="email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Field id="password" label="Mot de passe" error={passwordError} hint="8 caractères minimum, dont un chiffre.">
+      <Field id="password" label="Mot de passe" error={passwordError} hint={PASSWORD_HINT}>
         <input id="password" className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
       <Field id="confirm" label="Confirmer le mot de passe" error={confirmError}>

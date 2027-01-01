@@ -86,6 +86,10 @@ docker compose --profile rag up --build
 - Each user can ask 10 questions per 10 minutes (`RAG_MAX_QUESTIONS`). The count is in memory, for one backend instance.
 - The `rag` service has no published port. Its outbound network is meant for Gemini, but Compose cannot restrict the destination.
 
+## Put it on a server
+
+GitHub Actions tests the project and builds the images. `docker-compose.prod.yml` runs them on one Linux server, behind HTTPS. See the [deployment guide](docs/deployment.md).
+
 ## Start everything on one computer
 
 ```bash

@@ -83,6 +83,24 @@ class AuthFlowTest {
     }
 
     @Test
+    void aPasswordIsLimitedTo72Bytes() throws Exception {
+        String email = email();
+        // "é" takes two bytes: 37 characters, 73 bytes
+        for (String tooLong : List.of("1" + "a".repeat(72), "1" + "é".repeat(36))) {
+            send("/api/auth/register", email, tooLong).andExpect(status().is(422))
+                    .andExpect(jsonPath("$.error.details[0].field").value("password"))
+                    .andExpect(jsonPath("$.error.details[0].rule").value("max_bytes"));
+        }
+        String longest = "12" + "é".repeat(35);
+        send("/api/auth/register", email, longest).andExpect(status().isCreated());
+        String body = send("/api/auth/login", email, longest).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        call("PUT", "/api/account/password", "Bearer " + JsonPath.read(body, "$.token"), passwords(longest, "1" + "a".repeat(72)))
+                .andExpect(status().is(422)).andExpect(jsonPath("$.error.details[0].field").value("newPassword"));
+    }
+
+    @Test
     void aVisitorCannotChooseTheAdminRole() throws Exception {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"Password1\",\"role\":\"ADMIN\"}".formatted(email())))

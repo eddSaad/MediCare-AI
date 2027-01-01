@@ -30,6 +30,7 @@ class ProdSettingsCheckTest {
             "app.jwt.secret, only-31-characters-in-this-one-, JWT_SECRET is shorter than 32 characters",
             "app.admin.password, Admin12345, ADMIN_PASSWORD is a known default value",
             "app.admin.password, Short-12345, ADMIN_PASSWORD is shorter than 12 characters",
+            "app.admin.password, 0123456789012345678901234567890123456789012345678901234567890123456789012, ADMIN_PASSWORD is longer than 72 bytes",
             "spring.datasource.password, medicare, DB_PASSWORD is a known default value",
     })
     void aKnownOrShortSecretIsRefused(String property, String value, String problem) {

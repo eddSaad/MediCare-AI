@@ -1,0 +1,25 @@
+# One address for everything: /api goes to Spring, the rest to Next.js.
+# Caddy gets and renews the HTTPS certificate of DOMAIN, and redirects HTTP to HTTPS.
+# It replaces X-Forwarded-For sent by a visitor, so Spring can trust the value it receives from here.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

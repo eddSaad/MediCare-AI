@@ -8,6 +8,7 @@ Thumbs.db
 # Secrets
 .env
 .env.local
+.env.prod
 rag-service/.env
 rag-service/rendered_pages/
 RAG/.env
@@ -24,3 +25,6 @@ RAG/doc/*.pdf
 
 # Logs and process numbers of scripts/start-local.sh
 .local/
+
+# Database backups hold health data
+backups/

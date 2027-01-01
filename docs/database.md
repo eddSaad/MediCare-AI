@@ -4,6 +4,8 @@ Flyway creates and updates the PostgreSQL tables when the backend starts. The fi
 
 The H2 databases (tests and the `dev` profile) do not use Flyway. Hibernate creates their tables.
 
+Backup and restore on a server: see [the deployment guide](deployment.md#8-backup-and-restore).
+
 ## Change the schema
 
 Add a new file, for example `V6__add_something.sql`. Never edit a file that has already run: Flyway compares its checksum and refuses to start.

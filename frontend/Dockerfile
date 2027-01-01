@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # ---- Build: the API URL is inlined in the browser code at build time ----
+# Empty = same address as the page, for the production image (Caddy sends /api to the backend)
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
@@ -17,7 +18,9 @@ RUN npm run build
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
+# The server writes its page cache in .next
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
