@@ -33,6 +33,6 @@ public class AdminInitializer implements ApplicationRunner {
         }
         User admin = userRepository.save(new User(email, passwordEncoder.encode(properties.admin().password()), Role.ADMIN));
         profileRepository.save(new UserProfile(admin));
-        log.info("Default administrator created: {}", email);
+        log.info("Default administrator created");
     }
 }

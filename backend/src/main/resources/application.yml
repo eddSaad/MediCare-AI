@@ -24,6 +24,11 @@ app:
   admin:
     email: ${ADMIN_EMAIL:admin@medicare.ma}
     password: ${ADMIN_PASSWORD:Admin12345}
+  # Failed logins per email and client address, kept in memory
+  login:
+    max-failures: 5
+    window: 15m
+    max-entries: 10000
 
 # ML model service (see ml/ and the prediction contract)
 ml:
