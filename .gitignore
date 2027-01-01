@@ -8,3 +8,16 @@ Thumbs.db
 # Secrets
 .env
 .env.local
+rag-service/.env
+rag-service/rendered_pages/
+RAG/.env
+RAG/rendered_pages/
+RAG/RAG/
+
+# Python
+__pycache__/
+*.pyc
+medicareai/
+
+# Source PDFs stay local
+RAG/doc/*.pdf

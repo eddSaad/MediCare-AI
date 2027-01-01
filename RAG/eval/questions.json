@@ -1,0 +1,18 @@
+[
+  {"q": "Quelle activité physique recommander à un patient diabétique ?", "pages": [30, 31, 32, 33]},
+  {"q": "Quel est le traitement initial habituel du diabète ?", "pages": [29, 30]},
+  {"q": "Quelle erreur éviter devant une glycémie entre 1 g/l et 1,26 g/l ?", "pages": [29, 30]},
+  {"q": "Quel message standard de restriction alimentaire faut-il éviter de donner ?", "pages": [41, 42]},
+  {"q": "Quel est le seul traitement du patient diabétique de type 1 ?", "pages": [47, 48]},
+  {"q": "Faut-il utiliser une nouvelle aiguille pour chaque injection ?", "pages": [54]},
+  {"q": "Faut-il hospitaliser systématiquement le patient pour débuter l'insuline ?", "pages": [58, 59]},
+  {"q": "Peut-on comparer les résultats de plusieurs lecteurs de glycémie ?", "pages": [60, 61]},
+  {"q": "Comment réaliser une injection d'insuline ?", "pages": [54, 55, 56]},
+  {"q": "Que conseiller si le patient oublie une prise de son traitement ?", "pages": [47]},
+  {"q": "Quel traitement utiliser en cas d'insuffisance rénale terminale ?", "pages": [47, 48]},
+  {"q": "Quelle fréquence d'auto surveillance glycémique pour un patient sous insuline ?", "pages": [59, 60]},
+  {"q": "À partir de quel taux parle-t-on d'hypoglycémie ?", "pages": [61, 62]},
+  {"q": "What physical activity should be recommended to a diabetic patient?", "pages": [30, 31, 32, 33]},
+  {"q": "ما هو النشاط البدني الذي يُنصح به لمريض السكري؟", "pages": [30, 31, 32, 33]},
+  {"q": "هل يجب استخدام إبرة جديدة عند كل حقنة أنسولين؟", "pages": [54]}
+]
