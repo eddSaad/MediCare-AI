@@ -13,15 +13,15 @@ import com.medicare.backend.repository.UserRepository;
 import com.medicare.backend.security.LoginLimiter;
 import com.medicare.backend.security.TokenService;
 import com.medicare.backend.service.AuthService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
@@ -29,6 +29,18 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final LoginLimiter loginLimiter;
+    // Hash of a random password, with the cost of the real ones
+    private final String dummyHash;
+
+    public AuthServiceImpl(UserRepository userRepository, UserProfileRepository profileRepository,
+                           PasswordEncoder passwordEncoder, TokenService tokenService, LoginLimiter loginLimiter) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+        this.loginLimiter = loginLimiter;
+        this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
 
     @Override
     @Transactional
@@ -47,9 +59,12 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request, String clientAddress) {
         loginLimiter.attempt(request.email(), clientAddress);
-        User user = userRepository.findByEmailIgnoreCase(request.email().trim())
-                .filter(u -> passwordEncoder.matches(request.password(), u.getPassword()))
-                .orElseThrow(() -> ApiException.unauthorized("Invalid email or password"));
+        User user = userRepository.findByEmailIgnoreCase(request.email().trim()).orElse(null);
+        // A missing account costs the same check, so the response time does not reveal it
+        boolean matches = passwordEncoder.matches(request.password(), user == null ? dummyHash : user.getPassword());
+        if (user == null || !matches) {
+            throw ApiException.unauthorized("Invalid email or password");
+        }
         loginLimiter.reset(request.email(), clientAddress);
         if (!user.isEnabled()) {
             throw ApiException.forbidden("account_disabled", "This account is disabled");

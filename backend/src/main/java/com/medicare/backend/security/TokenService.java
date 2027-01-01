@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 
-/** Issues signed JWTs. The subject is the user id, the "role" claim drives authorization. */
+/** Issues signed JWTs. The subject is the user id. The "role" claim is informative: access uses the role in the database. */
 @Service
 @RequiredArgsConstructor
 public class TokenService {

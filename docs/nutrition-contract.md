@@ -94,8 +94,7 @@ This authenticated resource resolves the owner from the bearer token. Profile st
 | --- | --- |
 | GET /api/nutrition/profile | 200 with `configured`, `version`, `updatedAt` and `profile`. An untouched account has version 0 and null profile and timestamp. |
 | PUT /api/nutrition/profile | 200 with the saved representation. Use version 0 for the first write and the version returned by GET or PUT for subsequent writes. |
-| Missing token | 401 |
-| Disabled account | 403 with `account_disabled` |
+| Missing token, or disabled or deleted account | 401 |
 | Outdated version | 409 with `nutrition_profile_version_conflict`. Reload the profile before editing it again. |
 | Invalid profile fields or combinations | 422 with field-level details in the platform error envelope. |
 

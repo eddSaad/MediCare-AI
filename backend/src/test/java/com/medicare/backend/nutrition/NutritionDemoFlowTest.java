@@ -155,8 +155,7 @@ class NutritionDemoFlowTest {
 
         mvc.perform(post(PATH).header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
                         .content(body(id)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("account_disabled"));
+                .andExpect(status().isUnauthorized());
         assertThat(UPSTREAM_REQUEST.get()).isNull();
     }
 

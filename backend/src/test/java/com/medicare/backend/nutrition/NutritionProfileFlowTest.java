@@ -184,12 +184,10 @@ class NutritionProfileFlowTest {
         users.save(user);
 
         mvc.perform(get(PATH).header("Authorization", token))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("account_disabled"));
+                .andExpect(status().isUnauthorized());
         mvc.perform(put(PATH).header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                         .content(body(0, PROFILE)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("account_disabled"));
+                .andExpect(status().isUnauthorized());
         assertThat(profiles.findByUserId(user.getId())).isEmpty();
     }
 

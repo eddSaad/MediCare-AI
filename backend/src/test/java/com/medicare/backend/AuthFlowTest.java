@@ -1,6 +1,9 @@
 package com.medicare.backend;
 
 import com.jayway.jsonpath.JsonPath;
+import com.medicare.backend.entity.User;
+import com.medicare.backend.entity.enums.Role;
+import com.medicare.backend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +29,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -34,15 +39,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Registration, login and its limit, tokens and admin routes. */
+/** Registration, login and its limit, tokens, account changes and admin routes. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)
 class AuthFlowTest {
 
+    private static final List<String> PRIVATE_LISTS = List.of(
+            "/api/account", "/api/profile", "/api/assessments", "/api/health-records", "/api/lab-tests", "/api/nutrition/plans");
+
     @Autowired private MockMvc mvc;
     @Autowired private JwtEncoder jwtEncoder;
+    @Autowired private UserRepository users;
 
     @Test
     void registrationThenLogin() throws Exception {
@@ -147,6 +156,90 @@ class AuthFlowTest {
     }
 
     @Test
+    void aDisabledAdminLosesAccessAtOnce() throws Exception {
+        String email = email();
+        String admin = adminToken(email);
+        call("GET", "/api/admin/users", admin, null).andExpect(status().isOk());
+
+        change(email, user -> user.setEnabled(false));
+        call("GET", "/api/admin/users", admin, null).andExpect(status().isUnauthorized());
+        call("GET", "/api/account", admin, null).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aDemotedAdminBecomesANormalUserAtOnce() throws Exception {
+        String email = email();
+        String admin = adminToken(email);
+
+        change(email, user -> user.setRole(Role.USER));
+        call("GET", "/api/admin/users", admin, null).andExpect(status().isForbidden());
+        call("GET", "/api/account", admin, null).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("USER"));
+    }
+
+    @Test
+    void aPromotedUserDoesNotNeedANewToken() throws Exception {
+        String email = email();
+        String user = registerToken(email);
+        call("GET", "/api/admin/users", user, null).andExpect(status().isForbidden());
+
+        change(email, account -> account.setRole(Role.ADMIN));
+        call("GET", "/api/admin/users", user, null).andExpect(status().isOk());
+    }
+
+    @Test
+    void aDisabledUserLosesAccessUntilEnabledAgain() throws Exception {
+        String email = email();
+        String user = registerToken(email);
+
+        change(email, account -> account.setEnabled(false));
+        for (String path : PRIVATE_LISTS) {
+            call("GET", path, user, null).andExpect(status().isUnauthorized());
+        }
+        change(email, account -> account.setEnabled(true));
+        call("GET", "/api/assessments", user, null).andExpect(status().isOk());
+    }
+
+    @Test
+    void aDeletedUserLosesAccess() throws Exception {
+        String user = registerToken(email());
+        call("DELETE", "/api/account", user, null).andExpect(status().isNoContent());
+        for (String path : PRIVATE_LISTS) {
+            call("GET", path, user, null).andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
+    void anAdminCannotChangeTheirOwnRoleOrStatus() throws Exception {
+        String email = email();
+        String admin = adminToken(email);
+        String own = "/api/admin/users/" + users.findByEmailIgnoreCase(email).orElseThrow().getId();
+
+        call("PATCH", own + "/role", admin, "{\"role\":\"USER\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("self_change"));
+        call("PATCH", own + "/status", admin, "{\"enabled\":false}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("self_change"));
+        User unchanged = users.findByEmailIgnoreCase(email).orElseThrow();
+        assertThat(unchanged.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(unchanged.isEnabled()).isTrue();
+    }
+
+    @Test
+    void thePasswordCanBeChanged() throws Exception {
+        String email = email();
+        String user = registerToken(email);
+
+        call("PUT", "/api/account/password", user, passwords("Wrong1234", "Password2")).andExpect(status().is(422))
+                .andExpect(jsonPath("$.error.details[0].field").value("currentPassword"));
+        call("PUT", "/api/account/password", user, passwords("Password1", "short")).andExpect(status().is(422))
+                .andExpect(jsonPath("$.error.details[0].field").value("newPassword"));
+        send("/api/auth/login", email, "Password1").andExpect(status().isOk());
+
+        call("PUT", "/api/account/password", user, passwords("Password1", "Password2")).andExpect(status().isNoContent());
+        send("/api/auth/login", email, "Password1").andExpect(status().isUnauthorized());
+        send("/api/auth/login", email, "Password2").andExpect(status().isOk());
+    }
+
+    @Test
     void emailsAreNotLogged(CapturedOutput output) throws Exception {
         String email = email();
         send("/api/auth/register", email, "Password1").andExpect(status().isCreated());
@@ -155,6 +248,30 @@ class AuthFlowTest {
                 .content("{\"email\":\"%s\"}".formatted(email))).andExpect(status().isAccepted());
 
         assertThat(output).contains("Password reset requested").doesNotContain(email);
+    }
+
+    /** Token issued while the user was an admin. */
+    private String adminToken(String email) throws Exception {
+        registerToken(email);
+        change(email, user -> user.setRole(Role.ADMIN));
+        String body = send("/api/auth/login", email, "Password1").andReturn().getResponse().getContentAsString();
+        return "Bearer " + JsonPath.read(body, "$.token");
+    }
+
+    private void change(String email, Consumer<User> change) {
+        User user = users.findByEmailIgnoreCase(email).orElseThrow();
+        change.accept(user);
+        users.save(user);
+    }
+
+    private ResultActions call(String method, String path, String token, String body) throws Exception {
+        var request = request(HttpMethod.valueOf(method), path).header("Authorization", token);
+        if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(body);
+        return mvc.perform(request);
+    }
+
+    private static String passwords(String current, String next) {
+        return "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(current, next);
     }
 
     private ResultActions callAccount(String token) throws Exception {
