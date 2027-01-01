@@ -1,42 +1,19 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { Field } from "@/components/ui/fields";
-import { authApi } from "@/lib/api";
+import { ArrowLeft, Info } from "lucide-react";
 
+/** There is no mail server yet, so the page must not promise a message. */
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    // Same answer whether the account exists or not
-    await authApi.forgotPassword(email).catch(() => {});
-    setSent(true);
-  }
-
   return (
-    <form className="col gap-24" onSubmit={onSubmit}>
+    <div className="col gap-24">
       <Link href="/login" className="row gap-8 t-sm"><ArrowLeft size={16} aria-hidden="true" /> Retour à la connexion</Link>
-      <div className="col gap-8">
-        <h1 className="t-h1">Mot de passe oublié</h1>
-        <p className="muted">Saisissez votre e-mail, nous vous enverrons un lien de réinitialisation.</p>
+      <h1 className="t-h1">Mot de passe oublié</h1>
+      <div className="banner">
+        <Info size={20} aria-hidden="true" />
+        <span>La réinitialisation par e-mail n’est pas encore disponible. Aucun e-mail ne vous sera envoyé.</span>
       </div>
-      {sent ? (
-        <div className="banner" role="status">
-          <CheckCircle2 size={20} aria-hidden="true" />
-          <span>Si un compte existe pour cette adresse, un lien vient d’être envoyé. Pensez à vérifier vos courriers indésirables.</span>
-        </div>
-      ) : (
-        <>
-          <Field id="email" label="Adresse e-mail">
-            <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!email}>Envoyer le lien</button>
-        </>
-      )}
-    </form>
+      <p className="muted">
+        Si vous êtes encore connecté sur un autre appareil et que vous connaissez votre mot de passe, vous pouvez le changer dans votre profil.
+      </p>
+    </div>
   );
 }

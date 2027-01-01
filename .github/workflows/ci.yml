@@ -1,0 +1,291 @@
+# Tests, builds and checks the whole platform. On main, it then publishes the images that were tested.
+# No Gemini key, no cloud account and no deployment: the server is updated by hand (docs/deployment.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push to a pull request replaces the previous run. Runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: sh ./mvnw -B -ntp test
+        working-directory: backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # Same Python versions as the images
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: ml
+            python: "3.12"
+            requirements: requirements.txt
+            tests: app/services/tests
+          - service: nutrition
+            python: "3.11"
+            requirements: requirements-dev.txt
+            tests: tests
+          # The tests use a fake LLM and no embedding model
+          - service: RAG
+            python: "3.13"
+            requirements: requirements-dev.txt
+            tests: tests
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install PyTorch for CPU
+        if: matrix.service == 'RAG'
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "$(grep '^torch==' requirements.txt)"
+      - run: python -m pip install -r ${{ matrix.requirements }}
+      - run: python -m pytest -q ${{ matrix.tests }}
+
+  # The images are kept as files, so that the ones published are exactly the ones tested
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: backend, folder: backend }
+          # Empty address: the browser calls /api on the domain of the page
+          - { image: frontend, folder: frontend, options: "--build-arg NEXT_PUBLIC_API_URL=" }
+          - { image: ml, folder: ml }
+          - { image: nutrition, folder: nutrition }
+          - { image: rag, folder: RAG }
+    name: image ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.image }}:$IMAGE_TAG"
+          docker build ${{ matrix.options }} -t "$image" ${{ matrix.folder }}
+          docker images "$image"
+          docker save "$image" | zstd -T0 -3 -o "${{ matrix.image }}.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.image }}
+          path: ${{ matrix.image }}.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  # The production file with temporary secrets, without the assistant. Caddy signs "localhost" itself.
+  # docker-compose.ci.yml only moves Caddy to ports 8080 and 8443.
+  stack:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml:docker-compose.ci.yml
+      COMPOSE_ENV_FILES: .env.prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Compose refuses to start without secrets
+        env:
+          COMPOSE_FILE: docker-compose.prod.yml
+        run: |
+          touch .env.prod
+          if docker compose config --quiet; then echo "It should have been refused"; exit 1; fi
+      - name: Create temporary settings
+        run: |
+          secret() { openssl rand -hex 32; }
+          umask 077
+          {
+            echo "IMAGE_REPOSITORY=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "IMAGE_TAG=$IMAGE_TAG"
+            echo "DOMAIN=localhost"
+            echo "ADMIN_EMAIL=ci-admin@example.test"
+            echo "ADMIN_PASSWORD=$(secret)"
+            echo "DB_PASSWORD=$(secret)"
+            echo "JWT_SECRET=$(secret)"
+            echo "RAG_DB_PASSWORD=$(secret)"
+          } > .env.prod
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+      - name: Load the images
+        run: |
+          rm images/rag.tar.zst
+          for file in images/*.tar.zst; do zstd -dc "$file" | docker load; rm "$file"; done
+      - name: Check the published ports of both files
+        run: |
+          ports() { docker compose "$@" config --format json | jq -r '[.services[].ports // [] | .[].published] | join(" ")'; }
+          production=$(ports -f docker-compose.prod.yml)
+          ci=$(ports)
+          echo "production: $production, CI: $ci"
+          [ "$production" = "80 443" ] && [ "$ci" = "8080 8443" ]
+      # Information only: nothing of the runner is stopped
+      - name: Show who listens on the web ports before the start
+        run: |
+          sudo ss -ltnp '( sport = :80 or sport = :443 or sport = :8080 or sport = :8443 )'
+          docker ps --format '{{.Names}} {{.Ports}}'
+      - name: Start
+        run: docker compose up -d --wait --wait-timeout 300
+      - name: Trust the certificate authority of this Caddy
+        run: docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt caddy.crt
+      - name: Check HTTPS, ports, users and the forwarded address
+        run: |
+          expect() { [ "$2" = "$3" ] && echo "ok: $1" || { echo "FAILED: $1: expected $2, received $3"; exit 1; }; }
+          status() { curl -s -o /dev/null -w '%{http_code}' --cacert caddy.crt "$@"; }
+
+          expect "HTTP is redirected to HTTPS" 308 "$(status http://localhost:8080/login)"
+          expect "page over HTTPS" 200 "$(status https://localhost:8443/login)"
+          expect "API over HTTPS on the same domain" 401 "$(status https://localhost:8443/api/account)"
+          expect "only Caddy has published ports" caddy \
+            "$(docker ps --format '{{.Label "com.docker.compose.service"}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1)"
+          for service in backend frontend ml nutrition; do
+            [ "$(docker compose exec -T "$service" id -u)" != 0 ] || { echo "FAILED: $service runs as root"; exit 1; }
+          done
+          if docker compose exec -T frontend grep -rq "localhost:8080" .next/static; then
+            echo "FAILED: the browser code still calls localhost:8080"; exit 1
+          fi
+
+          # A forged address must not give new login attempts
+          login() {
+            status https://localhost:8443/api/auth/login -H 'Content-Type: application/json' -H "X-Forwarded-For: 203.0.113.$1" \
+              -H "Origin: ${2:-https://localhost:8443}" -d '{"email":"nobody@example.test","password":"Wrong1234"}'
+          }
+          for attempt in 1 2 3 4 5; do expect "wrong login $attempt" 401 "$(login "$attempt")"; done
+          expect "login limit despite forged addresses" 429 "$(login 6)"
+          expect "another website is refused" 403 "$(login 7 https://other.example.test)"
+      - name: Save and restore the database
+        run: |
+          count() { docker compose exec -T postgres psql -U medicare -d medicare -Atc 'select count(*) from users'; }
+          before=$(count)
+          scripts/backup-db.sh
+          docker compose exec -T postgres psql -U medicare -d medicare -qc 'delete from users'
+          scripts/restore-db.sh backups/*.dump
+          [ "$(count)" = "$before" ] && [ "$before" -gt 0 ]
+      - name: Run the acceptance scenario through Caddy
+        run: >-
+          python nutrition/tools/run_platform_acceptance.py
+          --base-url https://localhost:8443 --ca-file caddy.crt --source-commit "$GITHUB_SHA"
+      - name: Memory used
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
+      - name: Logs
+        if: failure()
+        run: |
+          sudo ss -ltnp '( sport = :80 or sport = :443 or sport = :8080 or sport = :8443 )'
+          docker compose ps -a
+          docker compose logs --no-color --tail 150
+
+  # No key, no database and no network: the service must start with the model that is in the image
+  rag:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-rag
+      - name: Load the image
+        run: zstd -dc rag.tar.zst | docker load && rm rag.tar.zst
+      - name: Start and check /health
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/rag:$IMAGE_TAG"
+          docker run -d --name rag --network none --memory 2g "$image"
+          for _ in $(seq 60); do
+            state=$(docker inspect -f '{{.State.Health.Status}}' rag)
+            [ "$state" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Running}}' rag)" = true ] || break
+            sleep 3
+          done
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' rag
+          [ "$state" = healthy ]
+          [ "$(docker exec rag id -u)" != 0 ]
+      - name: The image holds no PDF and no settings file
+        run: |
+          found=$(docker exec rag find /srv/rag -iname '*.pdf' -o -name '.env*')
+          [ -z "$found" ] || { echo "Found: $found"; exit 1; }
+      - name: Logs
+        if: failure()
+        run: docker logs rag --tail 100
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, python, images, stack, rag]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          merge-multiple: true
+      - name: Publish the tested images
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for name in backend frontend ml nutrition rag; do
+            image="ghcr.io/${GITHUB_REPOSITORY,,}/$name"
+            zstd -dc "$name.tar.zst" | docker load
+            rm "$name.tar.zst"
+            docker tag "$image:$IMAGE_TAG" "$image:latest"
+            docker push "$image:$IMAGE_TAG"
+            docker push "$image:latest"
+          done
+          docker logout ghcr.io

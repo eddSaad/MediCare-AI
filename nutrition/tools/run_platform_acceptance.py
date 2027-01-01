@@ -2,10 +2,12 @@
 
 import argparse
 import json
+import ssl
 from datetime import datetime, timezone
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
 from time import perf_counter
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 PLANS = "/api/nutrition/plans"
@@ -52,11 +54,19 @@ def require(condition, message):
         raise AcceptanceFailure(message)
 
 
-def call(port, method, path, expected, *, token=None, body=None, decode=True):
+def connect(target):
+    """A target is a local port, or an HTTPS host with the certificates to trust."""
+    if isinstance(target, int):
+        return HTTPConnection("127.0.0.1", target, timeout=75)
+    host, context = target
+    return HTTPSConnection(host, timeout=75, context=context)
+
+
+def call(target, method, path, expected, *, token=None, body=None, decode=True):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     if body is not None:
         headers["Content-Type"] = "application/json"
-    connection = HTTPConnection("127.0.0.1", port, timeout=75)
+    connection = connect(target)
     try:
         connection.request(method, path, body=json.dumps(body) if body is not None else None, headers=headers)
         with connection.getresponse() as response:
@@ -90,7 +100,7 @@ def verify_meals(result, days, catalogue):
                         "Unexpected quantity or unit.")
 
 
-def run(backend_port, frontend_port, source_commit):
+def run(backend, frontend, source_commit):
     checks = []
     tokens = []
     step_started = perf_counter()
@@ -104,7 +114,7 @@ def run(backend_port, frontend_port, source_commit):
         checks.append({"name": active_step, "passed": True, "elapsed_ms": round((perf_counter() - step_started) * 1000, 1)})
 
     def api(method, path, status, **kwargs):
-        return call(backend_port, method, path, status, **kwargs)
+        return call(backend, method, path, status, **kwargs)
 
     def register():
         suffix = uuid4().hex
@@ -123,7 +133,7 @@ def run(backend_port, frontend_port, source_commit):
         passed()
 
         start("frontend_route_and_guest_access")
-        call(frontend_port, "GET", "/nutrition", 200, decode=False)
+        call(frontend, "GET", "/nutrition", 200, decode=False)
         api("GET", PROFILE, 401, decode=False)
         api("GET", PLANS, 401, decode=False)
         passed()
@@ -224,7 +234,8 @@ def run(backend_port, frontend_port, source_commit):
                 checks.append({"name": active_step, "passed": False, "error": str(error)})
 
     return {
-        "backend_port": backend_port, "frontend_port": frontend_port,
+        "backend": backend if isinstance(backend, int) else backend[0],
+        "frontend": frontend if isinstance(frontend, int) else frontend[0],
         "source_commit": source_commit, "run_at_utc": datetime.now(timezone.utc).isoformat(),
         "checks": checks, "passed": all(check["passed"] for check in checks),
     }
@@ -234,11 +245,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend-port", type=int, default=18080)
     parser.add_argument("--frontend-port", type=int, default=13000)
+    parser.add_argument("--base-url", help="HTTPS address of a complete platform, instead of the two ports")
+    parser.add_argument("--ca-file", help="Certificate authority to trust for --base-url")
     parser.add_argument("--source-commit", help="Commit SHA of the platform under test")
     args = parser.parse_args()
     if not all(1 <= port <= 65535 for port in (args.backend_port, args.frontend_port)):
         parser.error("ports must be between 1 and 65535")
-    report = run(args.backend_port, args.frontend_port, args.source_commit)
+    backend, frontend = args.backend_port, args.frontend_port
+    if args.base_url:
+        url = urlsplit(args.base_url)
+        if url.scheme != "https" or not url.netloc:
+            parser.error("--base-url must look like https://example.test")
+        backend = frontend = (url.netloc, ssl.create_default_context(cafile=args.ca_file))
+    report = run(backend, frontend, args.source_commit)
     print(json.dumps(report, indent=2, ensure_ascii=True))
     return 0 if report["passed"] else 1
 

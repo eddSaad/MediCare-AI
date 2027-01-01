@@ -17,6 +17,8 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class TokenService {
 
+    static final String VERSION_CLAIM = "ver";
+
     private final JwtEncoder jwtEncoder;
     private final AppProperties properties;
 
@@ -28,6 +30,7 @@ public class TokenService {
                 .expiresAt(now.plus(properties.jwt().expiration()))
                 .subject(user.getId().toString())
                 .claim("role", user.getRole().name())
+                .claim(VERSION_CLAIM, user.getTokenVersion())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

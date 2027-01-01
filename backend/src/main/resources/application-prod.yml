@@ -1,0 +1,26 @@
+# Production, behind Caddy. Nothing secret has a default here: ProdSettingsCheck stops the start
+# when a value is missing or is a known default.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:}
+
+server:
+  tomcat:
+    remoteip:
+      # Address of the user as given by Caddy, believed only when the request comes from Caddy itself
+      internal-proxies: ${TRUSTED_PROXY:}
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+
+# Never the placeholder model, which always answers 0.0
+ml:
+  mode: remote

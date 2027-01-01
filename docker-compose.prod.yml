@@ -1,0 +1,243 @@
+# Production on one Linux server, with the images built by GitHub Actions. Guide: docs/deployment.md
+#   export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_ENV_FILES=.env.prod
+#   docker compose up -d --wait                  without the assistant
+#   docker compose --profile rag up -d --wait    with the assistant
+# This file is complete: do not combine it with docker-compose.yml.
+# Names written ${NAME:?...} are required. Compose refuses to start when one is missing.
+
+name: medicare-prod
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # The only service with published ports
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    mem_limit: 128m
+    environment:
+      DOMAIN: ${DOMAIN:?set the domain name in .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates: kept, because Let's Encrypt limits how many can be requested
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      public:
+        gw_priority: 1
+      proxy:
+        # Fixed, because Spring believes forwarded addresses only from here
+        ipv4_address: 172.30.57.10
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  postgres:
+    <<: *service
+    image: postgres:17
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: medicare
+      POSTGRES_USER: medicare
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set the database password in .env.prod}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      # A TCP probe waits for the final server after first-run initialization.
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 3s
+      start_period: 90s
+      retries: 12
+
+  backend:
+    <<: *service
+    image: ${IMAGE_REPOSITORY:-ghcr.io/eddsaad/medicare-ai}/backend:${IMAGE_TAG:?set the version to run in .env.prod}
+    # The Java memory is fixed in the image, below this limit
+    mem_limit: 768m
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/medicare
+      DB_USER: medicare
+      DB_PASSWORD: ${DB_PASSWORD:?set the database password in .env.prod}
+      JWT_SECRET: ${JWT_SECRET:?set the token secret in .env.prod}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set the email of the first administrator in .env.prod}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set the password of the first administrator in .env.prod}
+      CORS_ORIGINS: https://${DOMAIN:?set the domain name in .env.prod}
+      TRUSTED_PROXY: 172.30.57.10
+      ML_BASE_URL: http://ml:8000
+      NUTRITION_ENABLED: "true"
+      NUTRITION_BASE_URL: http://nutrition:8001
+      # Without the rag profile the assistant answers 503
+      RAG_BASE_URL: http://rag:8002
+      RAG_MAX_QUESTIONS: ${RAG_MAX_QUESTIONS:-10}
+    networks:
+      - proxy
+      - database
+      - ml-private
+      - nutrition-private
+      - rag-private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nutrition:
+        condition: service_healthy
+      # Not service_healthy: without the model only assessments fail, with a clear error
+      ml:
+        condition: service_started
+    healthcheck:
+      # An anonymous request must reach Spring Security and receive 401.
+      test:
+        - CMD-SHELL
+        - >-
+          bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf "GET /api/account HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3;
+          read -r protocol status rest <&3;
+          [[ "$$protocol" == HTTP/* && "$$status" == 401 ]]'
+      interval: 10s
+      timeout: 4s
+      start_period: 120s
+      retries: 6
+
+  frontend:
+    <<: *service
+    image: ${IMAGE_REPOSITORY:-ghcr.io/eddsaad/medicare-ai}/frontend:${IMAGE_TAG:?set the version to run in .env.prod}
+    mem_limit: 256m
+    networks:
+      - proxy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:3000/login", {signal: AbortSignal.timeout(2500)})
+          .then(response => { if (!response.ok) process.exitCode = 1; })
+          .catch(() => { process.exitCode = 1; });
+      interval: 10s
+      timeout: 4s
+      start_period: 30s
+      retries: 6
+
+  # ml, nutrition and rag have their healthcheck in the image
+  ml:
+    <<: *service
+    image: ${IMAGE_REPOSITORY:-ghcr.io/eddsaad/medicare-ai}/ml:${IMAGE_TAG:?set the version to run in .env.prod}
+    mem_limit: 384m
+    environment:
+      MODEL_PATH: /models/diabetes_risk_model.joblib
+    volumes:
+      - ./models:/models:ro
+    networks:
+      - ml-private
+
+  nutrition:
+    <<: *service
+    image: ${IMAGE_REPOSITORY:-ghcr.io/eddsaad/medicare-ai}/nutrition:${IMAGE_TAG:?set the version to run in .env.prod}
+    mem_limit: 192m
+    environment:
+      # The mock assembles the meals, and the UI says that the plan is a demo
+      LLM_PROVIDER: mock
+      SYNTHETIC_DEMO_ENABLED: "true"
+      SYNTHETIC_DATA_ONLY: "false"
+      REAL_DATA_ENABLED: "true"
+    networks:
+      - nutrition-private
+
+  pgvector:
+    <<: *service
+    profiles: ["rag"]
+    image: pgvector/pgvector:pg17
+    mem_limit: 384m
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_USER: rag
+      # Required even without the assistant: Compose reads the whole file
+      POSTGRES_PASSWORD: ${RAG_DB_PASSWORD:?set the password of the guide database in .env.prod}
+    volumes:
+      - pgvector-data:/var/lib/postgresql/data
+    networks:
+      - rag-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rag -d rag"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 12
+
+  rag:
+    <<: *service
+    profiles: ["rag"]
+    image: ${IMAGE_REPOSITORY:-ghcr.io/eddsaad/medicare-ai}/rag:${IMAGE_TAG:?set the version to run in .env.prod}
+    mem_limit: 2g
+    environment:
+      RAG_DB_HOST: pgvector
+      PGVECTOR_PORT: "5432"
+      RAG_DB_PASSWORD: ${RAG_DB_PASSWORD:?set the password of the guide database in .env.prod}
+      LLM_PROVIDER: gemini
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+    secrets:
+      - llm_api_key
+    volumes:
+      # The PDF is copied to the server by hand
+      - ./RAG/doc:/srv/rag/doc:ro
+    networks:
+      rag-private: {}
+      rag-db: {}
+      # Outbound route for Gemini. Compose cannot restrict it to one destination.
+      rag-egress:
+        gw_priority: 1
+    depends_on:
+      pgvector:
+        condition: service_healthy
+
+networks:
+  public:
+  proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+          # The other services get an address from here, so none can take the one of Caddy
+          ip_range: 172.30.57.128/25
+  database:
+    internal: true
+  ml-private:
+    internal: true
+  nutrition-private:
+    internal: true
+  rag-private:
+    internal: true
+  rag-db:
+    internal: true
+  rag-egress:
+
+secrets:
+  llm_api_key:
+    environment: MEDICARE_GEMINI_API_KEY
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  pgvector-data:

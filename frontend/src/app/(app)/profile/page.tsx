@@ -7,9 +7,10 @@ import { useTheme, type ThemeChoice } from "@/context/ThemeContext";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ChoiceGroup, Field } from "@/components/ui/fields";
 import { ErrorBanner, PageHeader } from "@/components/ui/states";
-import { ApiError, accountApi } from "@/lib/api";
+import { ApiError, accountApi, tokenStore } from "@/lib/api";
 import { formatMonth, initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/labels";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 import { RequireSession } from "@/components/layout/RequireSession";
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
@@ -76,7 +77,7 @@ function PasswordCard() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const weak = next !== "" && (next.length < 8 || !/\d/.test(next));
+  const problem = next === "" ? undefined : passwordProblem(next);
   const mismatch = confirm !== "" && confirm !== next;
 
   async function onSubmit(e: React.FormEvent) {
@@ -84,11 +85,13 @@ function PasswordCard() {
     setError("");
     setMessage("");
     try {
-      await accountApi.changePassword(current, next);
+      // The old token stops working everywhere, this device continues with the new one
+      const { token } = await accountApi.changePassword(current, next);
+      tokenStore.set(token);
       setCurrent("");
       setNext("");
       setConfirm("");
-      setMessage("Mot de passe modifié.");
+      setMessage("Mot de passe modifié. Vos autres appareils sont déconnectés.");
     } catch (err) {
       setError(err instanceof ApiError && err.details[0]?.field === "currentPassword"
         ? "Le mot de passe actuel est incorrect."
@@ -104,7 +107,7 @@ function PasswordCard() {
         <Field id="currentPassword" label="Mot de passe actuel">
           <input id="currentPassword" className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
         </Field>
-        <Field id="newPassword" label="Nouveau mot de passe" error={weak ? "8 caractères minimum, dont un chiffre." : undefined} hint="8 caractères minimum, dont un chiffre.">
+        <Field id="newPassword" label="Nouveau mot de passe" error={problem} hint={PASSWORD_HINT}>
           <input id="newPassword" className="input" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </Field>
         <Field id="confirmPassword" label="Confirmer" error={mismatch ? "Les mots de passe ne correspondent pas." : undefined}>
@@ -113,7 +116,7 @@ function PasswordCard() {
       </div>
       <div className="row between">
         <span className="t-sm muted" role="status">{message}</span>
-        <button type="submit" className="btn btn-secondary" disabled={!current || !next || weak || confirm !== next}>Changer le mot de passe</button>
+        <button type="submit" className="btn btn-secondary" disabled={!current || !next || !!problem || confirm !== next}>Changer le mot de passe</button>
       </div>
     </form>
   );

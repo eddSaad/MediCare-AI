@@ -129,7 +129,7 @@ Example PUT body with synthetic data:
 
 The preferences and screening fields are replaced together. Language defaults to `fr`. An optional daily budget in MAD must be positive, with up to eight integer digits and two decimal places. Screening uses explicit `yes`, `no` and `unknown`, and a saved profile does not imply eligibility for a personalized plan. The Python engine remains responsible for checking supported catalogue codes and the safety conditions for generation.
 
-The PostgreSQL migration is `backend/db/migrations/V001__create_nutrition_profiles.sql`. It applies once to an existing schema that already has `users`, before starting the updated application when using migration-managed schema. The repository has no automatic migration runner at this point. H2 tests create their own schema from the JPA mapping. The unique owner key and `ON DELETE CASCADE` enforce profile ownership cardinality and cleanup when the account is deleted.
+The PostgreSQL migration is `backend/src/main/resources/db/migration/V2__create_nutrition_profiles.sql`. Flyway applies it when the backend starts (see `docs/database.md`). H2 tests create their own schema from the JPA mapping. The unique owner key and `ON DELETE CASCADE` enforce profile ownership cardinality and cleanup when the account is deleted.
 
 ## Saved plans
 
@@ -146,4 +146,4 @@ Creation checks the assessment and current saved profile before calling FastAPI.
 
 Only valid complete plans are stored. A failed call, advice or referral produces no history row. The stored JSONB result is immutable and retains the validated engine payload and source metadata. The public demo projection exposes meals, portions and provenance, while nutrient estimates remain in the persisted engine payload. The current implementation does not provide an idempotency key, so a second successful creation is a distinct plan.
 
-Apply `backend/db/migrations/V002__create_diet_plans.sql` after the account and assessment tables and the profile migration exist. The owner foreign key cascades on account deletion. The assessment foreign key is nullable and clears the reference if that assessment is deleted. Deleting a plan does not remove its assessment.
+Flyway applies `V3__create_diet_plans.sql` after the account, assessment and profile tables. The owner foreign key cascades on account deletion. The assessment foreign key is nullable and clears the reference if that assessment is deleted. Deleting a plan does not remove its assessment.

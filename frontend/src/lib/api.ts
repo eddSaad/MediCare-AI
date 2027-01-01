@@ -67,13 +67,12 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 export const authApi = {
   login: (email: string, password: string) => send<AuthResponse>("POST", "/api/auth/login", { email, password }),
   register: (email: string, password: string) => send<AuthResponse>("POST", "/api/auth/register", { email, password }),
-  forgotPassword: (email: string) => send<void>("POST", "/api/auth/forgot-password", { email }),
 };
 
 export const accountApi = {
   me: () => get<User>("/api/account"),
   changePassword: (currentPassword: string, newPassword: string) =>
-    send<void>("PUT", "/api/account/password", { currentPassword, newPassword }),
+    send<AuthResponse>("PUT", "/api/account/password", { currentPassword, newPassword }),
   delete: () => send<void>("DELETE", "/api/account"),
 };
 

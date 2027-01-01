@@ -42,3 +42,7 @@ The T17 runner was exercised against a local Spring-contract test double backed 
 Run `python -m tools.run_gemini_demo` from `nutrition` for the offline provider check. The isolated Gemini probe previously passed once on the workstation with a synthetic daily scenario. The active HTTP service and Compose use the deterministic mock. For a separate live provider evaluation, repeat the isolated synthetic probe at least three times per eligible scenario and record outcomes and latency. The probe asks for an API key in the terminal with hidden input. Multiple live runs and a broader Gemini scenario evaluation are pending.
 
 Plans use the saved profile and the chosen assessment of the test account. Clinical guard scenarios and provider rejection cases are covered by the Python tests and the earlier standalone acceptance. The demo displays meals, portions and provenance. Detailed nutrient estimates remain in the stored engine result. Real inference and AWS deployment are outside this local acceptance.
+
+## HTTPS
+
+GitHub Actions runs the same scenario through Caddy, with `--base-url https://localhost:8443 --ca-file caddy.crt` instead of the two ports.

@@ -1,0 +1,13 @@
+# Only for GitHub Actions, on top of docker-compose.prod.yml: port 443 of the runner is already in use.
+# Caddy still listens on 80 and 443 in its container. Never use this file on a server.
+services:
+  caddy:
+    # !override replaces the ports of the production file, instead of adding to them
+    ports: !override
+      - "8080:80"
+      - "8443:443"
+
+  backend:
+    environment:
+      # The browser puts the port in the Origin header when it is not 443, so the allowed origin needs it too
+      CORS_ORIGINS: https://localhost:8443
