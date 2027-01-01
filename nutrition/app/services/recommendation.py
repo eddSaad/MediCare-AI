@@ -29,10 +29,12 @@ from app.services.nutrition import NutritionCalculator
 from app.services.retrieval import AdviceRetriever, select_general_advice
 from app.validators.constraints import select_candidates
 from app.validators.eligibility import assess_eligibility
-from app.validators.plan import DraftPlan, validate_draft
+from app.validators.plan import DraftPlan, reject_allergens, validate_draft
 
 DEFAULT_SLOTS: tuple[MealSlot, ...] = ("breakfast", "lunch", "dinner")
 DEMO_WARNING = "Démonstration synthétique. Les portions de test ne constituent pas des conseils personnalisés."
+# The API accepts any cuisine code. Only known ones leave the service, so a free value cannot carry health data.
+SHARED_CUISINES = frozenset({"moroccan"})
 
 
 class RecommendationFailure(Exception):
@@ -57,15 +59,24 @@ class RecommendationService:
     engine_version: str
     retriever: AdviceRetriever | None = None
     nutrition: NutritionCalculator | None = None
+    accepts_synthetic: bool = True
+    accepts_real: bool = False
 
     async def recommend(self, request: RecommendationRequest) -> RecommendationResponse:
-        if request.data_mode != "synthetic":
+        if request.data_mode == "real" and not self.accepts_real:
             raise RecommendationFailure(
                 422, "validation_error", "La démonstration accepte seulement les données synthétiques.",
                 ErrorDetail(
                     field="data_mode", rule="synthetic_only", message="Utilisez une fixture synthétique."
                 ),
             )
+
+        if request.data_mode == "synthetic" and not self.accepts_synthetic:
+            raise RecommendationFailure(
+                422, "validation_error", "Les données synthétiques ne sont pas acceptées.",
+                ErrorDetail(field="data_mode", rule="real_only", message="Utilisez des données réelles."),
+            )
+        mode_warnings = [DEMO_WARNING] if request.data_mode == "synthetic" else []
 
         now = self.clock()
         decision = assess_eligibility(
@@ -81,12 +92,13 @@ class RecommendationService:
             knowledge_version=self.advice.knowledge_version,
             catalog_version=self.catalogue.catalog_version,
             generated_at=now,
+            data_mode=request.data_mode,
         )
         if decision.outcome == "REFERRED":
             return ReferredResponse(
                 schema_version=request.schema_version, request_id=request.request_id,
                 plan_type=request.plan_type, language=request.language, status="REFERRED",
-                warnings=[DEMO_WARNING], reason_codes=list(decision.reason_codes),
+                warnings=mode_warnings, reason_codes=list(decision.reason_codes),
                 message=decision.message_fr, metadata=metadata,
             )
         if decision.outcome == "GENERAL_ONLY":
@@ -102,8 +114,10 @@ class RecommendationService:
                 schema_version=request.schema_version, request_id=request.request_id,
                 plan_type=request.plan_type, language=request.language, status="GENERAL_ONLY",
                 recommendations=selected_advice.texts,
-                warnings=[DEMO_WARNING] + ([decision.message_fr] if decision.message_fr else []),
+                warnings=mode_warnings,
                 source_ids=selected_advice.source_ids,
+                reason_codes=list(decision.reason_codes),
+                message=decision.message_fr,
                 metadata=advice_metadata,
             )
         if decision.outcome == "CLARIFICATION_REQUIRED":
@@ -122,7 +136,7 @@ class RecommendationService:
             day_count=1 if request.plan_type == "daily" else 7, slots=slots,
             candidates=tuple(CandidateIngredient.from_food(food) for food in selection.candidates),
             preferences=GenerationPreferences(
-                cuisine=profile.cuisine,
+                cuisine=profile.cuisine if profile.cuisine in SHARED_CUISINES else None,
                 budget_level=profile.budget_level,
                 cooking_time_minutes=profile.cooking_time_minutes,
             ),
@@ -142,7 +156,8 @@ class RecommendationService:
 
         try:
             days = validate_draft(draft, context, selection)
-            warnings = [DEMO_WARNING, "Vérifiez les étiquettes et les risques de contact croisé."]
+            reject_allergens(days, profile, self.catalogue)
+            warnings = [*mode_warnings, "Vérifiez les étiquettes et les risques de contact croisé."]
             if self.nutrition is not None:
                 days = self.nutrition.enrich(days)
                 warnings.append(

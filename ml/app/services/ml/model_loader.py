@@ -1,22 +1,30 @@
+import os
 from pathlib import Path
 
 import joblib
 
 
-MODEL_PATH = (
-    Path(__file__).resolve().parents[3]
+# Repository root: models/ is next to ml/
+DEFAULT_MODEL_PATH = (
+    Path(__file__).resolve().parents[4]
     / "models"
     / "diabetes_risk_model.joblib"
 )
 
 
+def get_model_path() -> Path:
+    return Path(os.getenv("MODEL_PATH") or DEFAULT_MODEL_PATH)
+
+
 def load_model():
-    if not MODEL_PATH.exists():
+    model_path = get_model_path()
+
+    if not model_path.is_file():
         raise FileNotFoundError(
-            f"Model file not found: {MODEL_PATH}"
+            f"Model file not found: {model_path}"
         )
 
-    bundle = joblib.load(MODEL_PATH)
+    bundle = joblib.load(model_path)
 
     return {
         "model": bundle["model"],

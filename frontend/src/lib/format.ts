@@ -12,8 +12,8 @@ export function formatNumber(value: number | null | undefined, digits = 1) {
   return value.toLocaleString("fr-FR", { maximumFractionDigits: digits });
 }
 
-/** 0.42 -> "42 %" */
-export const formatPercent = (probability: number) => `${Math.round(probability * 100)} %`;
+/** 0.42 -> "42 / 100": a score, not a percentage, because the model is not calibrated. */
+export const formatScore = (probability: number) => `${Math.round(probability * 100)}\u00a0/\u00a0100`;
 
 export function initials(firstName?: string | null, lastName?: string | null, fallback = "?") {
   const value = `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase();

@@ -73,7 +73,7 @@ def call(port, method, path, expected, *, token=None, body=None, decode=True):
 def verify_meals(result, days, catalogue):
     recommendation = result["recommendation"]
     require(recommendation["status"] == "VALID" and recommendation["saved"], "Expected a saved valid plan.")
-    require(recommendation["syntheticDemo"] and recommendation["provider"] == "mock", "Expected a synthetic mock plan.")
+    require(recommendation["syntheticDemo"] and recommendation["provider"] == "mock", "Expected a mock plan.")
     require([day["day"] for day in recommendation["days"]] == list(range(1, days + 1)), "Unexpected day sequence.")
     require(bool(result["provenance"]["generatedAt"]), "Missing generation timestamp.")
     for day in recommendation["days"]:
@@ -143,11 +143,14 @@ def run(backend_port, frontend_port, source_commit):
         readback = api("GET", PROFILE, 200, token=owner)
         require(readback["profile"]["screening"]["pregnancy"] == "unknown", "Unknown screening was changed.")
         require(api("GET", PROFILE, 200, token=other)["configured"] is False, "Profiles crossed account boundaries.")
+        # Plans now use this profile, and an unknown answer blocks them
+        profile_data = {**PROFILE_DATA, "screening": {**PROFILE_DATA["screening"], "pregnancy": "no"}}
+        version = api("PUT", PROFILE, 200, token=owner, body={"version": version, "profile": profile_data})["version"]
         passed()
 
-        start("create_preview_assessment_and_check_ownership")
+        start("create_assessment_and_check_ownership")
         assessment = api("POST", ASSESSMENTS, 201, token=owner, body=ASSESSMENT_DATA)
-        require(assessment["preview"] is True, "This acceptance run expects ML_MODE=static.")
+        require(assessment["preview"] is False, "This acceptance run expects ML_MODE=remote.")
         assessment_id = assessment["id"]
         api("GET", f"{ASSESSMENTS}/{assessment_id}", 404, token=other)
         passed()
@@ -193,7 +196,7 @@ def run(backend_port, frontend_port, source_commit):
 
         start("mark_plan_stale_after_profile_update")
         api("PUT", PROFILE, 200, token=owner, body={
-            "version": version, "profile": {**PROFILE_DATA, "cookingTimeMinutes": 45},
+            "version": version, "profile": {**profile_data, "cookingTimeMinutes": 45},
         })
         detail = api("GET", f"{PLANS}/{weekly_id}", 200, token=owner)
         require(detail["plan"]["stale"] is True, "Saved plan did not become stale after the profile changed.")

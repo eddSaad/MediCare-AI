@@ -1,7 +1,8 @@
 from pydantic import Field
 
+from app.knowledge.datasets import FoodCatalog
 from app.providers.base import GenerationContext
-from app.schemas.request import Code
+from app.schemas.request import Code, NutritionProfile
 from app.schemas.response import (
     IngredientUnit,
     MealSlot,
@@ -10,7 +11,7 @@ from app.schemas.response import (
     PlanMeal,
     ResponseModel,
 )
-from app.validators.constraints import CandidateSelection, require_candidate_food
+from app.validators.constraints import CandidateSelection, find_allergens, require_candidate_food
 
 SLOT_LABELS = {
     "breakfast": "Petit-déjeuner",
@@ -73,3 +74,12 @@ def validate_draft(
             meals.append(PlanMeal(slot=meal.slot, title=SLOT_LABELS[meal.slot], ingredients=ingredients))
         days.append(PlanDay(day=day.day, meals=meals))
     return days
+
+
+def reject_allergens(
+    days: list[PlanDay], profile: NutritionProfile, catalogue: FoodCatalog
+) -> None:
+    """Last check before release: refuse the whole plan if a declared allergen remains."""
+    food_ids = {item.food_id for day in days for meal in day.meals for item in meal.ingredients}
+    if find_allergens(profile, food_ids, catalogue):
+        raise ValueError("Plan contains a declared allergen")

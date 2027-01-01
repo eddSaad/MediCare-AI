@@ -34,7 +34,8 @@ public class NutritionDemoService {
         return NutritionDemoResponse.from(recommendFixture(input.planType()));
     }
 
-    NutritionResponse recommendFixture(PlanType planType) {
+    // Fictional patient, for this demo endpoint and the tests only. Saved plans use the real profile.
+    private NutritionResponse recommendFixture(PlanType planType) {
         var patient = new NutritionRequest.Patient(42, Gender.MALE, 175.0, 85.0, 27.76, null, null);
         var assessment = new NutritionRequest.Assessment(
                 NutritionRequest.AssessmentSource.SYNTHETIC, false, RiskLabel.MEDIUM, 0.64,

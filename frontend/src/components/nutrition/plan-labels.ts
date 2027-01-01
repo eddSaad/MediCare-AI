@@ -17,6 +17,18 @@ export function generationError(error: unknown) {
       return "Votre profil a changé. Actualisez la page pour utiliser sa dernière version.";
     }
     if (error.code === "nutrition_profile_required") return "Enregistrez votre profil avant de générer un résultat.";
+    if (error.code === "nutrition_allergy_status_unknown") {
+      return "Précisez vos allergies dans votre profil nutritionnel : sans cette réponse, aucun programme n’est proposé.";
+    }
+    if (error.code === "nutrition_screening_incomplete") {
+      return "Répondez par oui ou non à toutes les questions de sécurité de votre profil nutritionnel.";
+    }
+    if (error.code === "nutrition_no_candidates") {
+      return "Aucun aliment du catalogue ne respecte toutes vos contraintes.";
+    }
+    if (error.code.startsWith("nutrition_un")) {
+      return "Une allergie, une restriction ou un aliment de votre profil n’est pas reconnu. Aucun programme n’est proposé.";
+    }
     if (error.status === 404) return "Ce bilan n’est plus disponible. Actualisez la page pour en choisir un autre.";
     if (error.status === 422) return "La demande est invalide. Vérifiez le bilan et le type de programme.";
     if (error.status === 429) return "Trop de demandes. Attendez un instant avant de réessayer.";

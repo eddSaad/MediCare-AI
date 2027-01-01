@@ -1,9 +1,21 @@
+import pytest
+
 from app.services.ml.schemas import PredictionRequest
+from app.services.ml.prediction_service import init_model
 from app.services.ml.prediction_service import predict
 from app.services.ml.prediction_service import classify_risk
 
 
+@pytest.mark.parametrize(
+    "probability, expected",
+    [(0, "low"), (0.2999, "low"), (0.30, "medium"), (0.5999, "medium"), (0.60, "high"), (1, "high")],
+)
+def test_risk_limits(probability, expected):
+    assert classify_risk(probability) == expected
+
+
 def test_prediction():
+    assert init_model()
 
     request = PredictionRequest(
         age=45,

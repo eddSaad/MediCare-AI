@@ -4,7 +4,7 @@ T17 covers the synthetic demonstration on the local Compose stack. Use the same 
 
 ## Integrated checks
 
-Run the following from the root of the Windows worktree in `cmd.exe`. The Compose project uses the T16 example ports and must have `NUTRITION_ENABLED=true` and `ML_MODE=static`. For different ports, pass their values to the runner. The runner only connects to loopback.
+Run the following from the root of the Windows worktree in `cmd.exe`. The Compose project uses the T16 example ports and must have `NUTRITION_ENABLED=true` and `ML_MODE=remote`, because a static result gives general advice only. For different ports, pass their values to the runner. The runner only connects to loopback.
 
 ```cmd
 docker compose -p medicare-t16 ps
@@ -41,4 +41,4 @@ The T17 runner was exercised against a local Spring-contract test double backed 
 
 Run `python -m tools.run_gemini_demo` from `nutrition` for the offline provider check. The isolated Gemini probe previously passed once on the workstation with a synthetic daily scenario. The active HTTP service and Compose use the deterministic mock. For a separate live provider evaluation, repeat the isolated synthetic probe at least three times per eligible scenario and record outcomes and latency. The probe asks for an API key in the terminal with hidden input. Multiple live runs and a broader Gemini scenario evaluation are pending.
 
-The full demo uses fixed fictional inputs and does not personalize a plan using a patient's screening or preferences. Clinical guard scenarios and provider rejection cases are covered by the Python tests and the earlier standalone acceptance. The demo displays meals, portions and provenance. Detailed nutrient estimates remain in the stored engine result. Real inference and AWS deployment are outside this local acceptance.
+Plans use the saved profile and the chosen assessment of the test account. Clinical guard scenarios and provider rejection cases are covered by the Python tests and the earlier standalone acceptance. The demo displays meals, portions and provenance. Detailed nutrient estimates remain in the stored engine result. Real inference and AWS deployment are outside this local acceptance.

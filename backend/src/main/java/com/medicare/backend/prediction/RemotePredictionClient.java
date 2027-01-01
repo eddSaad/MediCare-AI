@@ -13,12 +13,17 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
-/** Calls the FastAPI model service ({@code POST /predict}) described by the prediction contract. */
+import java.util.Set;
+
+/** Calls the FastAPI model service ({@code POST /api/v1/predictions/diabetes}) described by the prediction contract. */
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "ml.mode", havingValue = "remote")
 public class RemotePredictionClient implements PredictionClient {
+
+    private static final Set<String> RISK_LABELS = Set.of("low", "medium", "high");
 
     private final RestClient restClient;
     private final String predictPath;
@@ -38,8 +43,9 @@ public class RemotePredictionClient implements PredictionClient {
 
     @Override
     public PredictionResponse predict(PredictionRequest request) {
+        PredictionResponse response;
         try {
-            return restClient.post()
+            response = restClient.post()
                     .uri(predictPath)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
@@ -47,11 +53,29 @@ public class RemotePredictionClient implements PredictionClient {
                     .body(PredictionResponse.class);
         } catch (HttpClientErrorException ex) {
             // 422: our request broke the contract. Inputs are validated before, so this is an integration bug.
-            log.error("Model service rejected the request: {}", ex.getResponseBodyAsString());
+            // Only the status is logged: the body could repeat the patient's values.
+            log.error("Model service rejected the request: HTTP {}", ex.getStatusCode().value());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "prediction_rejected", "The model service rejected the request");
+        } catch (RestClientResponseException ex) {
+            // 503 no_deployed_model or internal error of the model service
+            throw new PredictionUnavailableException("Model service answered HTTP " + ex.getStatusCode().value(), ex);
         } catch (RestClientException ex) {
-            // 503 no_deployed_model, timeout, or service down
-            throw new PredictionUnavailableException("Model service call failed: " + ex.getMessage(), ex);
+            // Timeout, service down or unreadable answer. The message is not used: it can quote the response.
+            throw new PredictionUnavailableException("Model service call failed: " + ex.getClass().getSimpleName(), ex);
         }
+        if (!isComplete(response)) {
+            throw new PredictionUnavailableException("Model service gave an incomplete answer");
+        }
+        return response;
+    }
+
+    // Better no result than a false score
+    private static boolean isComplete(PredictionResponse response) {
+        return response != null
+                && response.predictionId() != null
+                && response.modelName() != null
+                && response.modelVersion() != null
+                && response.riskLabel() != null && RISK_LABELS.contains(response.riskLabel())
+                && response.probability() != null && response.probability() >= 0 && response.probability() <= 1;
     }
 }

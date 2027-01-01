@@ -1,6 +1,6 @@
 # Gemini in the local Docker Compose demo
 
-The opt-in `docker-compose.gemini.yml` override starts the synthetic Gemini
+The opt-in `docker-compose.gemini.yml` override starts the Gemini
 demo with PostgreSQL, Spring Boot and Next.js. It attaches only Nutrition to
 a dedicated outbound bridge while keeping its internal Spring connection and
 leaving port 8001 unpublished. Only Nutrition receives the Compose secret
@@ -9,6 +9,10 @@ The bridge provides the outbound route for the local demo. AWS destination
 filtering is a separate deployment task. See
 [Compose networks](https://docs.docker.com/reference/compose-file/networks/)
 and [Compose secrets](https://docs.docker.com/reference/compose-file/secrets/).
+
+Plans use the saved profile of the signed-in user. Gemini receives no health
+data, but the allowed-food list can hint at an allergy. See
+[What Gemini receives](nutrition-contract.md#what-gemini-receives).
 
 ## Start the demo on Windows
 
@@ -22,7 +26,7 @@ docker compose version
 set "FRONTEND_PORT=23001"
 set "BACKEND_PORT=28081"
 set "POSTGRES_PORT=25433"
-set "ML_MODE=static"
+set "ML_MODE=remote"
 set "LLM_MODEL=gemini-3.5-flash-lite"
 docker compose -p medicare-gemini -f docker-compose.yml -f docker-compose.gemini.yml config -q
 ```

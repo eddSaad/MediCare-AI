@@ -21,6 +21,16 @@ public record NutritionResponse(
         String message,
         Metadata metadata
 ) {
+    /** True when the saved profile was used. Plans saved before real mode came from a fictional patient. */
+    public boolean usesProfile() {
+        return metadata.dataMode() == NutritionRequest.DataMode.REAL;
+    }
+
+    /** True when the user must be told it is a demo: fictional patient, or meals from the mock provider. */
+    public boolean isDemo() {
+        return !usesProfile() || "mock".equals(metadata.provider());
+    }
+
     public enum Status { VALID, GENERAL_ONLY, REFERRED }
 
     public record Day(Integer day, List<Meal> meals) {}
@@ -36,7 +46,8 @@ public record NutritionResponse(
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Metadata(
             String provider, String model, String engineVersion, String rulesVersion,
-            String promptVersion, String knowledgeVersion, String catalogVersion, Instant generatedAt
+            String promptVersion, String knowledgeVersion, String catalogVersion, Instant generatedAt,
+            NutritionRequest.DataMode dataMode
     ) {}
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)

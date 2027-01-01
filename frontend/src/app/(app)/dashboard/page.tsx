@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { ClipboardList, FlaskConical, Plus, UserRound } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { DiabetesRangeAlert, DiabetesRangeBadge } from "@/components/ui/DiabetesRangeAlert";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { RiskGauge } from "@/components/ui/RiskGauge";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { TrendCard } from "@/components/ui/TrendCard";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/states";
 import { assessmentApi, healthRecordApi, labTestApi } from "@/lib/api";
-import { formatDate, formatNumber, formatPercent } from "@/lib/format";
+import { formatDate, formatNumber, formatScore } from "@/lib/format";
 import { LAB_TEST_LABELS, PROFILE_FIELD_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import type { HealthRecord } from "@/lib/types";
@@ -84,11 +85,12 @@ function Dashboard() {
               <RiskGauge probability={latest.probability} label={latest.riskLabel} preview={latest.preview} />
               <div className="col gap-8">
                 <RiskBadge label={latest.riskLabel} preview={latest.preview} />
-                <span className="t-sm muted">Probabilité estimée</span>
+                <span className="t-sm muted">Score de risque</span>
                 <span className="t-xs subtle">Modèle {latest.modelName} · version {latest.modelVersion}</span>
                 {latest.preview && <span className="badge badge-neutral">Modèle en aperçu</span>}
               </div>
             </div>
+            <DiabetesRangeAlert assessment={latest} />
             <Disclaimer />
             <Link href={`/assessments/${latest.id}`} className="btn btn-secondary" style={{ alignSelf: "flex-start" }}>Voir le détail</Link>
           </section>
@@ -103,9 +105,10 @@ function Dashboard() {
                 <span className="col">
                   <span className="strong">{formatDate(a.createdAt)}</span>
                   <span className="t-xs subtle">{a.preview ? "Modèle en aperçu" : `Modèle v${a.modelVersion}`}</span>
+                  <span><DiabetesRangeBadge assessment={a} /></span>
                 </span>
                 <span className="row gap-8">
-                  <span className="strong">{formatPercent(a.probability)}</span>
+                  <span className="strong">{formatScore(a.probability)}</span>
                   <RiskBadge label={a.riskLabel} preview={a.preview} />
                 </span>
               </Link>

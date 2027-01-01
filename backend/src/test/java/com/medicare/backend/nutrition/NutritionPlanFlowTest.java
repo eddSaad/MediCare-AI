@@ -1,12 +1,18 @@
 package com.medicare.backend.nutrition;
 
 import com.jayway.jsonpath.JsonPath;
+import com.medicare.backend.entity.enums.RiskLabel;
 import com.medicare.backend.exception.ApiException;
 import com.medicare.backend.nutrition.NutritionRequest.PlanType;
 import com.medicare.backend.nutrition.NutritionResponse.Status;
+import com.medicare.backend.prediction.PredictionClient;
+import com.medicare.backend.prediction.PredictionResponse;
 import com.medicare.backend.repository.DietPlanRepository;
 import com.medicare.backend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -15,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -29,6 +36,8 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -74,6 +83,7 @@ class NutritionPlanFlowTest {
     @Autowired private UserRepository users;
     @Autowired private JsonMapper mapper;
     @MockitoBean private NutritionClient client;
+    @MockitoSpyBean private PredictionClient predictions;
 
     @Test
     void ownerCanCreateReadPageAndDeleteSavedPrograms() throws Exception {
@@ -83,9 +93,15 @@ class NutritionPlanFlowTest {
         when(client.recommend(any())).thenAnswer(call -> {
             var request = call.<NutritionRequest>getArgument(0);
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
-            assertThat(request.dataMode()).isEqualTo(NutritionRequest.DataMode.SYNTHETIC);
-            assertThat(request.nutritionProfile().allergies()).containsExactly("PEANUT");
-            assertThat(request.patient().age()).isEqualTo(42);
+            assertThat(request.dataMode()).isEqualTo(NutritionRequest.DataMode.REAL);
+            assertThat(request.nutritionProfile().allergies()).containsExactly("SOY");
+            assertThat(request.nutritionProfile().screening().pregnancy()).isEqualTo(NutritionRequest.Answer.UNKNOWN);
+            assertThat(request.patient().age()).isEqualTo(43);
+            assertThat(request.patient().weightKg()).isEqualTo(84.0);
+            assertThat(request.patient().hba1cPercent()).isEqualTo(5.6);
+            // The static placeholder is never presented as a real result
+            assertThat(request.assessment().source()).isEqualTo(NutritionRequest.AssessmentSource.STATIC);
+            assertThat(request.assessment().preview()).isTrue();
             return validResponse(fixture, request);
         });
 
@@ -121,6 +137,56 @@ class NutritionPlanFlowTest {
                 .andExpect(status().isNotFound());
         mvc.perform(delete(PATH + "/" + second).header("Authorization", owner.token()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void eachRequestUsesTheChosenAssessmentOfTheSignedInUser() throws Exception {
+        var first = register();
+        long firstAssessment = setUp(first);
+        var second = register();
+        putProfile(second, 0, PROFILE.replace("SOY", "MILK"));
+        when(predictions.predict(any())).thenReturn(
+                new PredictionResponse("p-1", "diabetes_risk_model", "1.0.0", "medium", 0.42));
+        long older = assess(second, ASSESSMENT.replace("\"weightKg\":84", "\"weightKg\":91"));
+        assess(second);
+        when(client.recommend(any())).thenReturn(fixture());
+
+        saveDaily(second, older);
+        var request = ArgumentCaptor.forClass(NutritionRequest.class);
+        verify(client).recommend(request.capture());
+        assertThat(request.getValue().patient().weightKg()).isEqualTo(91.0);
+        assertThat(request.getValue().nutritionProfile().allergies()).containsExactly("MILK");
+        assertThat(request.getValue().assessment().source()).isEqualTo(NutritionRequest.AssessmentSource.REMOTE);
+        assertThat(request.getValue().assessment().riskLabel()).isEqualTo(RiskLabel.MEDIUM);
+        assertThat(request.getValue().assessment().probability()).isEqualTo(0.42);
+
+        generate(second, firstAssessment, "daily", 1).andExpect(status().isNotFound());
+        verify(client, times(1)).recommend(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"REAL, gemini, false, true", "REAL, mock, true, true", "SYNTHETIC, gemini, true, false", ", gemini, true, false"})
+    void onlyRealPlansFromTheModelLoseTheDemoLabel(
+            NutritionRequest.DataMode mode, String provider, boolean demo, boolean profileUsed) throws Exception {
+        var owner = register();
+        long assessmentId = setUp(owner);
+        var fixture = fixture();
+        var m = fixture.metadata();
+        when(client.recommend(any())).thenReturn(new NutritionResponse(
+                fixture.schemaVersion(), fixture.requestId(), Status.VALID, fixture.planType(), fixture.language(),
+                fixture.recommendations(), fixture.days(), fixture.warnings(), fixture.sourceIds(),
+                fixture.reasonCodes(), fixture.message(),
+                new NutritionResponse.Metadata(provider, m.model(), m.engineVersion(), m.rulesVersion(),
+                        m.promptVersion(), m.knowledgeVersion(), m.catalogVersion(), m.generatedAt(), mode)
+        ));
+
+        generate(owner, assessmentId, "daily", 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.plan.syntheticDemo").value(demo))
+                .andExpect(jsonPath("$.recommendation.syntheticDemo").value(demo))
+                .andExpect(jsonPath("$.recommendation.profileUsed").value(profileUsed));
+        mvc.perform(get(PATH).header("Authorization", owner.token()))
+                .andExpect(jsonPath("$.items[0].syntheticDemo").value(demo));
     }
 
     @Test
@@ -305,8 +371,12 @@ class NutritionPlanFlowTest {
     }
 
     private long assess(Account owner) throws Exception {
+        return assess(owner, ASSESSMENT);
+    }
+
+    private long assess(Account owner, String assessment) throws Exception {
         String response = mvc.perform(post("/api/assessments").header("Authorization", owner.token())
-                        .contentType(MediaType.APPLICATION_JSON).content(ASSESSMENT))
+                        .contentType(MediaType.APPLICATION_JSON).content(assessment))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.<Number>read(response, "$.id").longValue();

@@ -11,15 +11,15 @@ from app.providers.base import GenerationContext, InvalidProviderOutput, Provide
 logger = logging.getLogger("uvicorn.error")
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
-PROMPT_VERSION = "synthetic-plan-v2"
+PROMPT_VERSION = "meal-plan-v3"
 SYSTEM_INSTRUCTION = (
-    "Generate a JSON test draft for a synthetic meal-planning demo. "
+    "Generate a JSON draft for an educational meal-planning suggestion. "
     "Use exactly the supplied day count and slot list, with sequential day numbers starting at 1. "
     "Choose one or two different allowed food IDs per meal, with each food's permitted unit. "
     "Use each candidate's name and category to choose plausible meal combinations. "
-    "Use the synthetic cuisine, budget and cooking time preferences as hints when present. "
+    "Use the cuisine, budget and cooking time preferences as hints when present. "
     "Vary foods across days when the allowed candidates permit it. "
-    "Use positive example quantities within the candidate's demo_max_quantity_by_unit. "
+    "Use positive quantities within the candidate's demo_max_quantity_by_unit. "
     "Apply the maximum for the chosen unit. Return only the object described by the schema. "
     "Do not add prose, medical guidance, nutrient values, labels, or citations."
 )

@@ -10,11 +10,13 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.JsonNode;
 
 import java.net.SocketTimeoutException;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -23,6 +25,10 @@ import java.util.Set;
 public class NutritionClient {
 
     private static final String PATH = "/api/v1/nutrition/recommend";
+    private static final Set<String> PROFILE_RULES = Set.of(
+            "ALLERGY_STATUS_UNKNOWN", "SCREENING_INCOMPLETE", "UNSUPPORTED_ALLERGY",
+            "UNSUPPORTED_DIETARY_RESTRICTION", "UNKNOWN_DISLIKED_FOOD", "NO_CANDIDATES"
+    );
     private static final Set<String> UNITS = Set.of("g", "ml", "portion");
     private static final Set<String> MAIN_SLOTS = Set.of("breakfast", "lunch", "dinner");
     private static final Set<String> ALL_SLOTS = Set.of("breakfast", "lunch", "dinner", "snack");
@@ -30,7 +36,9 @@ public class NutritionClient {
     private final RestClient restClient;
 
     public NutritionClient(NutritionProperties properties) {
+        // HTTP/1.1 only: uvicorn can lose the body of a request that asks for an HTTP/2 upgrade
         var httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(properties.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
@@ -50,12 +58,10 @@ public class NutritionClient {
                     HttpStatus.UNPROCESSABLE_CONTENT, "validation_error", "Invalid Nutrition request envelope."
             );
         }
-        if (request.dataMode() != NutritionRequest.DataMode.SYNTHETIC
-                || (request.assessment() != null
-                && request.assessment().source() == NutritionRequest.AssessmentSource.REMOTE)) {
+        if (!hasConsistentSource(request)) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_CONTENT, "validation_error",
-                    "Nutrition currently accepts synthetic demo data only."
+                    "The assessment source does not match the Nutrition data mode."
             );
         }
 
@@ -72,7 +78,7 @@ public class NutritionClient {
             }
             response = reply.getBody();
         } catch (RestClientResponseException exception) {
-            throw mapHttpError(exception.getStatusCode().value());
+            throw mapHttpError(exception);
         } catch (RestClientException exception) {
             if (isTimeout(exception)) {
                 throw timeout();
@@ -86,9 +92,20 @@ public class NutritionClient {
         return response;
     }
 
+    // A fictional result must never be presented as real, nor a real one as fictional
+    private boolean hasConsistentSource(NutritionRequest request) {
+        if (request.dataMode() == null) {
+            return false;
+        }
+        var source = request.assessment() == null ? null : request.assessment().source();
+        return source != (request.dataMode() == NutritionRequest.DataMode.REAL
+                ? NutritionRequest.AssessmentSource.SYNTHETIC : NutritionRequest.AssessmentSource.REMOTE);
+    }
+
     private void validateResponse(NutritionRequest request, NutritionResponse response) {
         if (response == null || response.status() == null || response.days() == null
                 || response.metadata() == null || response.metadata().generatedAt() == null
+                || (request.dataMode() == NutritionRequest.DataMode.REAL && response.metadata().dataMode() != request.dataMode())
                 || response.metadata().provider() == null || response.metadata().provider().isBlank()
                 || !Objects.equals(request.schemaVersion(), response.schemaVersion())
                 || !Objects.equals(request.requestId(), response.requestId())
@@ -156,16 +173,33 @@ public class NutritionClient {
         }
     }
 
-    private ApiException mapHttpError(int status) {
-        return switch (status) {
-            case 422 -> new ApiException(
-                    HttpStatus.UNPROCESSABLE_CONTENT, "validation_error",
-                    "The Nutrition service rejected the request."
-            );
+    private ApiException mapHttpError(RestClientResponseException exception) {
+        return switch (exception.getStatusCode().value()) {
+            case 422 -> rejected(exception);
             case 503 -> unavailable();
             case 504 -> timeout();
             default -> invalidOutput();
         };
+    }
+
+    // Only known rules are passed on, so the user knows what to complete. The upstream text never is.
+    private ApiException rejected(RestClientResponseException exception) {
+        String rule = null;
+        try {
+            var body = exception.getResponseBodyAs(JsonNode.class);
+            rule = body == null ? null : body.at("/error/details/0/rule").asString("");
+        } catch (RuntimeException ignored) {
+            // Unreadable body: keep the general error
+        }
+        if (PROFILE_RULES.contains(rule == null ? "" : rule)) {
+            return new ApiException(
+                    HttpStatus.UNPROCESSABLE_CONTENT, "nutrition_" + rule.toLowerCase(Locale.ROOT),
+                    "The nutrition profile must be completed."
+            );
+        }
+        return new ApiException(
+                HttpStatus.UNPROCESSABLE_CONTENT, "validation_error", "The Nutrition service rejected the request."
+        );
     }
 
     private boolean isTimeout(Throwable error) {

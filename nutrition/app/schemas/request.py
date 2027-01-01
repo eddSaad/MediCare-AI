@@ -11,6 +11,7 @@ from pydantic import (
     model_validator,
 )
 
+DataMode = Literal["synthetic", "real"]
 PlanType = Literal["advice", "daily", "weekly"]
 ScreeningAnswer = Literal["yes", "no", "unknown"]
 Objective = Literal[
@@ -109,7 +110,7 @@ class NutritionProfile(RequestModel):
 class RecommendationRequest(RequestModel):
     schema_version: Literal["1.0"]
     request_id: Code
-    data_mode: Literal["synthetic", "real"]
+    data_mode: DataMode
     language: Literal["fr"] = "fr"
     plan_type: PlanType
     patient: PatientContext | None = None

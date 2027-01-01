@@ -49,7 +49,9 @@ export function NutritionPlanGenerator({ requestedId, profile, onStored }: {
     <>
       <section className="card card-pad col gap-16" aria-labelledby="nutrition-generation">
         <h2 className="t-h2" id="nutrition-generation">Générer un programme</h2>
-        <p className="muted">Le bilan sert à sélectionner un dossier. Les résultats proviennent d’un scénario fictif.</p>
+        <p className="muted">
+          Suggestion éducative à partir de votre profil nutritionnel et du bilan choisi. Ce n’est pas un régime médical.
+        </p>
         {profile && !profile.configured && (
           <p><a href="#profil-nutrition">Enregistrez votre profil nutritionnel</a> pour activer la génération.</p>
         )}
@@ -86,7 +88,7 @@ export function NutritionPlanGenerator({ requestedId, profile, onStored }: {
             </div>
             {!assessment && <p className="t-sm muted">Le bilan demandé est indisponible. Choisissez un bilan dans la liste.</p>}
             {assessment?.preview && (
-              <p className="banner banner-warn">Ce bilan est en mode aperçu. Son score ne sert pas à générer le programme.</p>
+              <p className="banner banner-warn">Ce bilan est en mode aperçu, sans vrai score. Il donne seulement des conseils généraux.</p>
             )}
             {error && <ErrorBanner message={error} />}
             <button className="btn btn-primary" style={{ alignSelf: "flex-start" }} type="submit"

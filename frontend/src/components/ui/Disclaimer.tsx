@@ -5,8 +5,8 @@ export function Disclaimer({ short = false }: { short?: boolean }) {
     <p className="disclaimer">
       <Info size={18} aria-hidden="true" />
       {short
-        ? "Estimation du risque, pas un diagnostic médical."
-        : "Ceci est une estimation du risque, pas un diagnostic médical. Consultez un médecin."}
+        ? "Score de risque, pas un diagnostic médical."
+        : "Ceci est un score de risque, pas un diagnostic médical ni une probabilité d’avoir un diabète. Consultez un médecin."}
     </p>
   );
 }

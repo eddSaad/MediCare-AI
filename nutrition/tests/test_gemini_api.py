@@ -125,7 +125,7 @@ async def test_plan_uses_configured_gemini_provider(payload, plan_type, day_coun
     assert len(body["days"]) == day_count
     assert body["metadata"]["provider"] == "gemini"
     assert body["metadata"]["model"] == MODEL
-    assert body["metadata"]["prompt_version"] == "synthetic-plan-v2"
+    assert body["metadata"]["prompt_version"] == "meal-plan-v3"
     assert body["metadata"]["catalog_version"] == "1.1"
     assert TEST_KEY not in result.text
 

@@ -50,7 +50,7 @@ async def request_validation_error(
         503: {"model": ErrorResponse, "description": "Recommendation service unavailable"},
         504: {"model": ErrorResponse, "description": "Recommendation service timed out"},
     },
-    description="Evaluate a synthetic recommendation request when the mock demo is enabled.",
+    description="Evaluate a recommendation request in an enabled data mode.",
 )
 async def recommend(
     request: Request, payload: RecommendationRequest

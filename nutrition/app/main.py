@@ -57,6 +57,8 @@ def create_app(
             assessment_max_age=timedelta(days=settings.demo_assessment_max_age_days),
             timeout_seconds=settings.llm_timeout_seconds,
             engine_version=SERVICE_VERSION,
+            accepts_synthetic=settings.accepts_synthetic,
+            accepts_real=settings.real_data_enabled,
         )
 
     @asynccontextmanager
@@ -94,7 +96,7 @@ def create_app(
         return HealthResponse(version=SERVICE_VERSION, mode=settings.llm_provider)
 
     app.state.recommendation_service = None
-    if settings.synthetic_demo_enabled and settings.synthetic_data_only and not use_live_gemini:
+    if (settings.accepts_synthetic or settings.real_data_enabled) and not use_live_gemini:
         app.state.recommendation_service = build_service(
             provider if provider is not None else MockProvider()
         )

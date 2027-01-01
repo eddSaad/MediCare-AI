@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ClipboardList, GitCompare, Plus } from "lucide-react";
+import { DiabetesRangeBadge } from "@/components/ui/DiabetesRangeAlert";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { EmptyState, ErrorBanner, PageHeader, Skeleton } from "@/components/ui/states";
 import { assessmentApi, healthRecordApi } from "@/lib/api";
 import { REVIEW_STEP, STEPS, displayValue } from "@/lib/assessment";
-import { formatDate, formatMonth, formatNumber, formatPercent } from "@/lib/format";
+import { formatDate, formatMonth, formatNumber, formatScore } from "@/lib/format";
 import { RISK_LABELS } from "@/lib/labels";
 import { useLoad } from "@/lib/useLoad";
 import type { Assessment, HealthRecord } from "@/lib/types";
@@ -141,7 +142,7 @@ function AssessmentList({ assessments, selected, onToggle, onOpen, onCompare }: 
               <th scope="col">Sélection</th>
               <th scope="col">Date</th>
               <th scope="col">Niveau de risque</th>
-              <th scope="col" className="num">Probabilité</th>
+              <th scope="col" className="num">Score de risque</th>
               <th scope="col">Modèle · version</th>
               <th scope="col"><span className="sr-only">Actions</span></th>
             </tr>
@@ -153,8 +154,13 @@ function AssessmentList({ assessments, selected, onToggle, onOpen, onCompare }: 
                   <input type="checkbox" aria-label={`Sélectionner l’évaluation du ${formatDate(a.createdAt)}`} checked={selected.includes(a.id)} onChange={() => onToggle(a.id)} style={{ width: 18, height: 18, accentColor: "var(--primary)" }} />
                 </td>
                 <td className="strong">{formatDate(a.createdAt)}</td>
-                <td><RiskBadge label={a.riskLabel} preview={a.preview} /></td>
-                <td className="num strong">{formatPercent(a.probability)}</td>
+                <td>
+                  <span className="row gap-8">
+                    <RiskBadge label={a.riskLabel} preview={a.preview} />
+                    <DiabetesRangeBadge assessment={a} />
+                  </span>
+                </td>
+                <td className="num strong">{formatScore(a.probability)}</td>
                 <td className="muted">{a.modelName} · {a.modelVersion}</td>
                 <td><button type="button" className="btn btn-ghost btn-sm" onClick={() => onOpen(a.id)}>Voir le détail</button></td>
               </tr>
@@ -271,16 +277,17 @@ function Comparison({ assessments, selected, onSelect }: { assessments: Assessme
           <div key={i} className="card card-pad col gap-12">
             {picker(x.id, i as 0 | 1)}
             <div className="row between">
-              <span className="t-num">{formatPercent(x.probability)}</span>
+              <span className="t-num">{formatScore(x.probability)}</span>
               <RiskBadge label={x.riskLabel} preview={x.preview} />
             </div>
+            <DiabetesRangeBadge assessment={x} />
             <span className="t-xs subtle">Modèle {x.modelName} · {x.modelVersion}</span>
           </div>
         ))}
       </div>
 
       <p className="banner">
-        Probabilité : {diff === 0 ? "identique" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} points`}
+        Score de risque : {diff === 0 ? "identique" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} points`}
         {!a.preview && !b.preview && a.riskLabel !== b.riskLabel && ` (${RISK_LABELS[a.riskLabel]} → ${RISK_LABELS[b.riskLabel]})`}.
         {" "}{changedCount} donnée(s) ont changé entre les deux évaluations.
       </p>

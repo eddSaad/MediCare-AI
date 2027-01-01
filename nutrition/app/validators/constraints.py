@@ -132,6 +132,18 @@ def select_candidates(profile: NutritionProfile, catalogue: FoodCatalog) -> Cand
     return CandidateSelection(candidates=tuple(candidates))
 
 
+def find_allergens(profile: NutritionProfile, food_ids: set[str], catalogue: FoodCatalog) -> set[str]:
+    """Declared allergens present in a finished plan, checked without the candidate list."""
+    declared = resolve_allergens(profile.allergies, build_food_index(catalogue))
+    if declared is None:
+        raise ValueError("Declared allergies cannot be checked")
+    foods = {food.food_id: food for food in catalogue.foods}
+    return {
+        allergen for food_id in food_ids for allergen in foods[food_id].allergens
+        if allergen in declared
+    }
+
+
 def require_candidate_food(
     selection: CandidateSelection, food_id: str, unit: IngredientUnit
 ) -> Food:

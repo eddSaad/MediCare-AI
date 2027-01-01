@@ -44,4 +44,4 @@ src/
 
 - The JWT is kept in `localStorage`; a 401 from the API signs the user out.
 - Styling is plain CSS with the design tokens (`.dark` on `<html>` switches the theme).
-- While the backend uses the static model, results show the "Modèle en aperçu" state (probability 0 %).
+- While the backend uses the static model, results show the "Modèle en aperçu" state (score 0).

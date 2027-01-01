@@ -113,7 +113,7 @@ function AssessmentForm({ prefill }: { prefill: AssessmentPrefill }) {
         <span className="empty-ico" style={{ background: "var(--high-bg)", color: "var(--high)" }}><AlertTriangle size={28} /></span>
         <h2 className="t-h2">Service de prédiction indisponible</h2>
         <p className="muted" style={{ maxWidth: 480 }}>
-          Le calcul n’a pas pu aboutir. Vos réponses sont conservées : réessayez plus tard, sans tout ressaisir.
+          Le calcul n’a pas pu aboutir et aucun score n’a été calculé. Vos réponses sont conservées : réessayez plus tard, sans tout ressaisir.
         </p>
         <div className="row-wrap" style={{ justifyContent: "center" }}>
           <button type="button" className="btn btn-primary" onClick={analyze}>Réessayer</button>
