@@ -53,7 +53,7 @@ services:
       # remote = call the ML service at ML_BASE_URL; static = placeholder model (0.0)
       ML_MODE: ${ML_MODE:-remote}
       ML_BASE_URL: ${ML_BASE_URL:-http://ml:8000}
-      NUTRITION_ENABLED: ${NUTRITION_ENABLED:-false}
+      NUTRITION_ENABLED: ${NUTRITION_ENABLED:-true}
       NUTRITION_BASE_URL: http://nutrition:8001
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -97,9 +97,11 @@ services:
   nutrition:
     build: ./nutrition
     environment:
+      # Without a Gemini key the mock assembles the meals and the UI says it is a demo
       LLM_PROVIDER: mock
-      SYNTHETIC_DEMO_ENABLED: ${NUTRITION_ENABLED:-false}
-      SYNTHETIC_DATA_ONLY: "true"
+      SYNTHETIC_DEMO_ENABLED: ${NUTRITION_ENABLED:-true}
+      SYNTHETIC_DATA_ONLY: "false"
+      REAL_DATA_ENABLED: ${NUTRITION_ENABLED:-true}
     networks:
       - nutrition-private
 

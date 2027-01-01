@@ -215,6 +215,8 @@ export interface NutritionPlanResult {
   plan: NutritionPlanSummary | null;
   recommendation: {
     syntheticDemo: boolean;
+    /** false for older plans made from a fictional patient. */
+    profileUsed: boolean;
     saved: boolean;
     requestId: string;
     planType: NutritionPlanType;

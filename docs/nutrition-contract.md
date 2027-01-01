@@ -4,13 +4,33 @@ Internal endpoint: `POST /api/v1/nutrition/recommend`. Send the versioned JSON r
 
 | HTTP status | Body | T06 behavior |
 | --- | --- | --- |
-| 200 | `VALID`, `GENERAL_ONLY` or `REFERRED`, selected by `status` | Returned by the enabled synthetic demo. |
+| 200 | `VALID`, `GENERAL_ONLY` or `REFERRED`, selected by `status` | Returned by an enabled data mode. |
 | 422 | `error.code = validation_error` and field details | Returned for invalid input. Details omit original values and unknown field names. |
-| 502 | `error.code = nutrition_invalid_output` | Returned when the mock or injected provider output fails validation. |
+| 502 | `error.code = nutrition_invalid_output` | Returned when the provider output fails validation or still contains a declared allergen. |
 | 503 | `error.code = nutrition_unavailable` | Returned when the demo is disabled or the provider is unavailable. |
 | 504 | `error.code = nutrition_timeout` | Returned when a provider attempt exceeds the configured timeout. |
 
 The executable example request is `nutrition/tests/fixtures/recommendation_request.json`. `GET /health` reports process health. A healthy process can still return 503 from `/recommend` while the demo is disabled.
+
+## Real data mode
+
+`REAL_DATA_ENABLED` is off by default and needs `SYNTHETIC_DATA_ONLY=false`. Docker Compose turns it on. Spring then sends `data_mode: "real"`, and the response repeats it in `metadata.data_mode`.
+
+| Case | Result |
+| --- | --- |
+| `source: "static"`, preview, missing or older than 7 days | General advice only. |
+| HIGH risk | General advice only. |
+| HbA1c ≥ 6.5 % or fasting glucose ≥ 126 mg/dL | General advice only, and the message tells the user to see a doctor. The model ignores these values, so a LOW score cannot be trusted alone. |
+| Diagnosed diabetes, pregnancy, symptoms and the other medical answers | Referred to a health professional. |
+| Unknown allergies or an unanswered safety question | 422. No plan. |
+
+Declared allergens are removed from the food list before generation. The finished plan is then checked again against the catalogue, without using that list. If one remains, the whole plan is refused with 502 and nothing is saved. The catalogue has 20 foods and does not cover traces or cross-contamination.
+
+### What Gemini receives
+
+Only the number of days, the meal slots, the allowed foods and three preferences: cuisine, budget level and cooking time. A cuisine the service does not know is not sent. No age, weight, risk score, allergy or health answer is sent. `nutrition/tests/test_real_data.py` checks the exact HTTP body.
+
+Limit: the allowed-food list can hint at an allergy or a diet. If peanuts are missing from it, a reader who knows the catalogue could guess why. The list carries no name or account identifier.
 
 ## Run the synthetic mock demo
 
@@ -35,7 +55,7 @@ $result.days.Count
 
 The weekly fixture should print `VALID`, `mock`, and `7`. Leave the service bound to loopback for the local demo. Stop Uvicorn when finished.
 
-The mock generates deterministic sample portions without networking. It receives eligible food IDs, permitted units and schedule dimensions. Screening and referral run first. General advice uses the static source-linked draft cards. The server validates draft shape and ingredient membership, fills in catalogue labels, and omits nutrient values. Runtime settings must explicitly enable the demo and keep `SYNTHETIC_DATA_ONLY=true`. The seven-day freshness setting governs synthetic assessments only. This implementation rejects requests marked `real`; the mode field alone cannot verify that input is genuinely synthetic. Future external-provider integration requires a trusted synthetic-data control.
+The mock generates deterministic sample portions without networking. It receives eligible food IDs, permitted units and schedule dimensions. Screening and referral run first. General advice uses the static source-linked draft cards. The server validates draft shape and ingredient membership, fills in catalogue labels, and omits nutrient values. Runtime settings must explicitly enable the demo and keep `SYNTHETIC_DATA_ONLY=true`. The seven-day freshness setting governs synthetic assessments only. Requests marked `real` are rejected unless real data mode is enabled.
 
 ## Spring to Python mapping for T12
 
@@ -112,9 +132,9 @@ The preferences and screening fields are replaced together. Language defaults to
 
 The PostgreSQL migration is `backend/db/migrations/V001__create_nutrition_profiles.sql`. It applies once to an existing schema that already has `users`, before starting the updated application when using migration-managed schema. The repository has no automatic migration runner at this point. H2 tests create their own schema from the JPA mapping. The unique owner key and `ON DELETE CASCADE` enforce profile ownership cardinality and cleanup when the account is deleted.
 
-## Saved synthetic plans
+## Saved plans
 
-These endpoints use the active account from the bearer token. `POST /api/nutrition/plans` requires the synthetic engine to be enabled in Spring and FastAPI. History remains readable when generation is disabled.
+These endpoints use the active account from the bearer token. `POST /api/nutrition/plans` requires Nutrition to be enabled in Spring and FastAPI. History remains readable when generation is disabled.
 
 | Request | Result |
 | --- | --- |
@@ -123,7 +143,7 @@ These endpoints use the active account from the bearer token. `POST /api/nutriti
 | GET /api/nutrition/plans/{id} | 200 with the saved summary, recommendation and provenance. |
 | DELETE /api/nutrition/plans/{id} | 204 for an owned plan. Missing and foreign IDs return the same 404 for both detail and deletion. |
 
-Creation checks the assessment and current saved profile before calling FastAPI. A missing profile or a stale profile version returns 409. Spring repeats the account, owner and version checks before saving. Generated plans record the profile revision observed at request time. The revision serves as a concurrency check only. Generation uses the fixed synthetic scenario, independently of the risk assessment and stored profile values. Every saved output is therefore marked `syntheticDemo: true`. A later profile edit makes prior plans stale, including edits unrelated to safety.
+Creation checks the assessment and current saved profile before calling FastAPI. A missing profile or a stale profile version returns 409. Spring repeats the account, owner and version checks before saving. Generated plans record the profile revision observed at request time. Generation uses the saved profile, the chosen assessment and its health record, all looked up by the signed-in user. `syntheticDemo` is true for mock plans and for older plans made from the fictional patient. `profileUsed` is false for those older plans only, because they ignore the allergies of the user. A later profile edit makes prior plans stale, including edits unrelated to safety.
 
 Only valid complete plans are stored. A failed call, advice or referral produces no history row. The stored JSONB result is immutable and retains the validated engine payload and source metadata. The public demo projection exposes meals, portions and provenance, while nutrient estimates remain in the persisted engine payload. The current implementation does not provide an idempotency key, so a second successful creation is a distinct plan.
 

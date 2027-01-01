@@ -22,6 +22,7 @@ public interface DietPlanRepository extends JpaRepository<DietPlan, Long> {
         Status getStatus();
         long getProfileVersion();
         Instant getCreatedAt();
+        String getResultData();
     }
 
     Page<Summary> findAllByUserIdOrderByCreatedAtDescIdDesc(Long userId, Pageable pageable);

@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.schemas.request import Code, PlanType
+from app.schemas.request import Code, DataMode, PlanType
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 MealSlot = Literal["breakfast", "lunch", "dinner", "snack"]
@@ -140,6 +140,7 @@ class RecommendationMetadata(ResponseModel):
     knowledge_version: Text
     catalog_version: Text
     generated_at: AwareDatetime
+    data_mode: DataMode = "synthetic"
 
 
 class RecommendationResult(ResponseModel):
@@ -173,6 +174,8 @@ class GeneralOnlyResponse(RecommendationResult):
     status: Literal["GENERAL_ONLY"]
     recommendations: list[Text] = Field(min_length=1)
     days: list[PlanDay] = Field(default_factory=list, max_length=0)
+    reason_codes: list[Code] = Field(default_factory=list)
+    message: Text | None = None
 
 
 class ReferredResponse(RecommendationResult):

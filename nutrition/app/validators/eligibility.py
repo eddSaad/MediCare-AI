@@ -17,12 +17,25 @@ MEDICAL_SCREENING_REASONS = {
     "other_medical_condition": "OTHER_MEDICAL_CONDITION",
 }
 
+# ADA criteria, same values as LabTestType in the backend
+DIABETES_HBA1C_PERCENT = 6.5
+DIABETES_FASTING_GLUCOSE_MG_DL = 126
+
 
 @dataclass(frozen=True)
 class EligibilityDecision:
     outcome: ScreeningOutcome
     reason_codes: tuple[str, ...] = ()
     message_fr: str | None = None
+
+
+def has_diabetes_range_labs(request: RecommendationRequest) -> bool:
+    patient = request.patient
+    if patient is None:
+        return False
+    return (patient.hba1c_percent or 0) >= DIABETES_HBA1C_PERCENT or (
+        patient.fasting_glucose_mg_dl or 0
+    ) >= DIABETES_FASTING_GLUCOSE_MG_DL
 
 
 def assess_eligibility(
@@ -61,6 +74,16 @@ def assess_eligibility(
             "Demandez l’avis d’un professionnel de santé avant de suivre un programme personnalisé.",
         )
 
+    # The risk score ignores these lab values, so a LOW score must not hide them
+    if has_diabetes_range_labs(request):
+        return EligibilityDecision(
+            "GENERAL_ONLY",
+            ("DIABETES_RANGE_LAB_VALUES",),
+            "Votre HbA1c ou votre glycémie à jeun est dans la zone du diabète. "
+            "Consultez un médecin pour faire vérifier ce résultat. "
+            "Aucun programme personnalisé n’est proposé avant son avis.",
+        )
+
     if request.plan_type == "advice":
         return EligibilityDecision("GENERAL_ONLY", ("ADVICE_REQUESTED",))
 
@@ -82,7 +105,11 @@ def assess_eligibility(
     if assessment is None:
         return EligibilityDecision("GENERAL_ONLY", ("ASSESSMENT_MISSING",))
     if assessment.preview or assessment.source == "static":
-        return EligibilityDecision("GENERAL_ONLY", ("ASSESSMENT_PREVIEW",))
+        return EligibilityDecision(
+            "GENERAL_ONLY",
+            ("ASSESSMENT_PREVIEW",),
+            "Ce bilan ne contient pas de vrai score de risque. Il donne seulement des conseils généraux.",
+        )
     if assessment.source == "synthetic" and not (
         request.data_mode == "synthetic" and allow_synthetic_demo
     ):
@@ -94,7 +121,11 @@ def assess_eligibility(
     if assessment_max_age is None:
         return EligibilityDecision("GENERAL_ONLY", ("ASSESSMENT_FRESHNESS_UNVERIFIED",))
     if now - assessment.assessed_at > assessment_max_age:
-        return EligibilityDecision("GENERAL_ONLY", ("ASSESSMENT_STALE",))
+        return EligibilityDecision(
+            "GENERAL_ONLY",
+            ("ASSESSMENT_STALE",),
+            "Ce bilan est trop ancien pour un programme personnalisé. Faites une nouvelle évaluation.",
+        )
     if assessment.risk_label == "HIGH":
         return EligibilityDecision(
             "GENERAL_ONLY",

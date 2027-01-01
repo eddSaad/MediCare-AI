@@ -74,7 +74,7 @@ def test_runner_checks_four_cases_and_records_provenance_and_variety():
     for name in ("daily", "weekly", "vegan-daily"):
         assert checks[name]["provider"] == "gemini"
         assert checks[name]["model"] == "gemini-test"
-        assert checks[name]["prompt_version"] == "synthetic-plan-v2"
+        assert checks[name]["prompt_version"] == "meal-plan-v3"
         assert checks[name]["catalog_version"] == "1.1"
         assert checks[name]["elapsed_ms"] >= 0
     assert checks["weekly"]["unique_ingredient_ids"] == 1

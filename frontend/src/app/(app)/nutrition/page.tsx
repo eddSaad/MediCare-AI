@@ -16,7 +16,7 @@ export default function NutritionPage() {
     <RequireSession>
       <PageHeader
         title="Nutrition"
-        subtitle="Consultez vos programmes et gérez votre profil nutritionnel."
+        subtitle="Suggestions de repas éducatives, pas un régime médical."
       />
       <Suspense fallback={<Skeleton height={270} count={2} />}>
         <Nutrition />

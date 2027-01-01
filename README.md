@@ -7,7 +7,7 @@ Diabetes risk assessment platform for adults in Morocco.
 | `ml/` | FastAPI, NHANES pipeline, prediction model | ML team |
 | `backend/` | Spring Boot 4, Java 21, PostgreSQL | Platform |
 | `frontend/` | Next.js 16, TypeScript | Platform |
-| `nutrition/` | FastAPI, synthetic meal plans and general advice | Nutrition |
+| `nutrition/` | FastAPI, educational meal suggestions and general advice | Nutrition |
 
 ```mermaid
 flowchart TD
@@ -43,7 +43,7 @@ Default administrator: `admin@medicare.ma` / `Admin12345`. To change secrets or 
 
 ### Nutrition demo
 
-Set `NUTRITION_ENABLED=true` in the project’s ignored `.env` or in the shell running Compose. This enables generation in Spring and in FastAPI. The container uses the mock provider and accepts synthetic data only. Spring reaches Nutrition at `http://nutrition:8001` on a dedicated internal network, with no host port published for Nutrition.
+Nutrition is on by default. Set `NUTRITION_ENABLED=false` in the project’s ignored `.env` to turn it off. Plans use the saved nutrition profile, the chosen assessment and its health record. They are an educational suggestion, not a medical diet. Without a Gemini key, the mock provider assembles the meals and the UI says the plan is a demo. Spring reaches Nutrition at `http://nutrition:8001` on a dedicated internal network, with no host port published for Nutrition.
 
 To run beside development services on Windows, use these commands from the repository root in `cmd.exe`.
 
@@ -57,7 +57,7 @@ docker compose -p medicare-t16 up --build --wait --wait-timeout 600
 docker compose -p medicare-t16 ps
 ```
 
-Open the [Nutrition page](http://localhost:13000/nutrition). Register a synthetic test account for this Compose project, save a Nutrition profile, and create a synthetic assessment. Generate a seven-day program and check that it appears in history. Delete it and confirm it disappears. Then generate general advice and confirm that the history remains unchanged.
+Open the [Nutrition page](http://localhost:13000/nutrition). Register a synthetic test account for this Compose project, save a Nutrition profile, and create a synthetic assessment with `ML_MODE=remote` (a static result gives general advice only). Generate a seven-day program and check that it appears in history. Delete it and confirm it disappears. Then generate general advice and confirm that the history remains unchanged.
 
 The PostgreSQL probe uses TCP so the final server must accept connections. Spring waits for both PostgreSQL and Nutrition. Next.js waits for the Spring HTTP probe, which expects a 401 from Spring Security on the authenticated account route. The local stack still uses Hibernate schema updates. For a migration-managed PostgreSQL deployment, run the versioned scripts under `backend/db/migrations/` using the team's migration process.
 

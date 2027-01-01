@@ -6,7 +6,7 @@ import { MEAL_LABELS, PLAN_LABELS } from "./plan-labels";
 export function NutritionPlanResult({ result }: { result: PlanResult }) {
   const { recommendation, plan, provenance } = result;
   const {
-    status, planType, syntheticDemo, recommendations, warnings, sourceIds, reasonCodes, message, days,
+    status, planType, syntheticDemo, profileUsed, recommendations, warnings, sourceIds, reasonCodes, message, days,
   } = recommendation;
   const title = status === "REFERRED" ? "Orientation"
     : status === "GENERAL_ONLY" ? "Conseils généraux" : PLAN_LABELS[planType];
@@ -20,15 +20,33 @@ export function NutritionPlanResult({ result }: { result: PlanResult }) {
       {syntheticDemo && (
         <div className="banner banner-warn">
           <Info size={20} aria-hidden="true" />
-          <span><strong>Démonstration synthétique.</strong> Exemple éducatif sans personnalisation médicale.</span>
+          {profileUsed ? (
+            <span>
+              <strong>Programme de démonstration.</strong> Il exclut vos allergènes déclarés, mais les repas sont assemblés
+              automatiquement, sans IA.
+            </span>
+          ) : (
+            <span>
+              <strong>Ancienne démonstration.</strong> Ce programme vient d’un profil fictif. Il ne tient pas compte de vos
+              allergies : ne le suivez pas.
+            </span>
+          )}
         </div>
       )}
+      <div className="banner">
+        <Info size={20} aria-hidden="true" />
+        <span>
+          <strong>Suggestion éducative, pas un régime médical.</strong> Demandez l’avis d’un professionnel de santé avant de
+          changer votre alimentation.
+        </span>
+      </div>
       {plan?.stale && (
         <p className="banner banner-warn">Le profil a changé depuis la création de ce programme.</p>
       )}
       {status === "REFERRED" && (
-        <p className="muted">{message || "Le moteur a orienté ce scénario vers un professionnel de santé."}</p>
+        <p className="banner banner-warn" role="alert">{message || "Demandez l’avis d’un professionnel de santé."}</p>
       )}
+      {status === "GENERAL_ONLY" && message && <p className="banner banner-warn" role="alert">{message}</p>}
       {status === "GENERAL_ONLY" && (
         <ul>
           {recommendations?.map((item, index) => <li key={index}>{item}</li>)}

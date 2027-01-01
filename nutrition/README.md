@@ -23,6 +23,17 @@ Invoke-RestMethod http://127.0.0.1:8001/health | ConvertTo-Json -Compress
 
 Expect HTTP 200 and `{"status":"ok","version":"0.1.0","mode":"mock"}`. Swagger is at <http://127.0.0.1:8001/docs> in development.
 
+## Data modes
+
+Both modes are off by default. The service answers 503 until one is enabled.
+
+| Setting | Effect |
+| --- | --- |
+| `SYNTHETIC_DEMO_ENABLED=true` | Accepts `data_mode: "synthetic"`, used by the tests and the demo endpoint. |
+| `REAL_DATA_ENABLED=true` with `SYNTHETIC_DATA_ONLY=false` | Accepts `data_mode: "real"`, sent by Spring for a signed-in user. |
+
+See the [contract](../docs/nutrition-contract.md) for the rules and for what Gemini receives.
+
 ## Run with Docker Desktop in Linux-container mode
 
 Run from `nutrition/` after stopping the local Uvicorn instance.

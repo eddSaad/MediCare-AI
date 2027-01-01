@@ -30,6 +30,7 @@ class NutritionClientTest {
     private HttpServer server;
     private volatile String requestMethod;
     private volatile String requestContentType;
+    private volatile String requestUpgrade;
     private volatile String receivedBody;
     private volatile String responseBody;
     private volatile int responseStatus;
@@ -170,11 +171,52 @@ class NutritionClientTest {
     }
 
     @Test
-    void refusesRealModeBeforeMakingAnHttpCall() throws IOException {
+    void refusesAFictionalAssessmentInRealModeBeforeMakingAnHttpCall() throws IOException {
         ObjectNode payload = sharedFixture();
         payload.put("data_mode", "real");
 
         assertRejectedBeforeHttp(payload);
+    }
+
+    @Test
+    void acceptsARealAssessmentInRealMode() throws IOException {
+        setResponseDataMode("real");
+
+        assertEquals(NutritionResponse.Status.VALID, client(Duration.ofSeconds(2)).recommend(realRequest()).status());
+        assertEquals("real", mapper.readTree(receivedBody).path("data_mode").asString());
+        assertNull(requestUpgrade);
+    }
+
+    @Test
+    void refusesAFictionalAnswerToARealRequest() {
+        setResponseDataMode("synthetic");
+
+        ApiException error = assertThrows(
+                ApiException.class, () -> client(Duration.ofSeconds(2)).recommend(realRequest())
+        );
+
+        assertEquals("nutrition_invalid_output", error.getCode());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ALLERGY_STATUS_UNKNOWN, nutrition_allergy_status_unknown",
+        "SCREENING_INCOMPLETE, nutrition_screening_incomplete",
+        "private-value, validation_error"
+    })
+    void passesOnOnlyKnownProfileRules(String rule, String code) {
+        responseStatus = 422;
+        responseBody = """
+                {"error":{"code":"validation_error","message":"private","details":[
+                  {"field":"nutrition_profile","rule":"%s","message":"private"}]}}
+                """.formatted(rule);
+
+        ApiException error = assertThrows(
+                ApiException.class, () -> client(Duration.ofSeconds(2)).recommend(dailyRequest())
+        );
+
+        assertEquals(code, error.getCode());
+        assertFalse(error.getMessage().contains("private"));
     }
 
     @Test
@@ -216,6 +258,19 @@ class NutritionClientTest {
         return mapper.treeToValue(payload, NutritionRequest.class);
     }
 
+    private NutritionRequest realRequest() throws IOException {
+        ObjectNode payload = sharedFixture();
+        payload.put("plan_type", "daily").put("data_mode", "real");
+        ((ObjectNode) payload.path("assessment")).put("source", "remote");
+        return mapper.treeToValue(payload, NutritionRequest.class);
+    }
+
+    private void setResponseDataMode(String mode) {
+        ObjectNode body = (ObjectNode) mapper.readTree(responseBody);
+        ((ObjectNode) body.path("metadata")).put("data_mode", mode);
+        responseBody = mapper.writeValueAsString(body);
+    }
+
     private ObjectNode sharedFixture() throws IOException {
         var path = Path.of("..", "nutrition", "tests", "fixtures", "recommendation_request.json");
         return (ObjectNode) mapper.readTree(Files.readString(path));
@@ -225,6 +280,7 @@ class NutritionClientTest {
         try (exchange) {
             requestMethod = exchange.getRequestMethod();
             requestContentType = exchange.getRequestHeaders().getFirst("Content-Type");
+            requestUpgrade = exchange.getRequestHeaders().getFirst("Upgrade");
             receivedBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             if (responseDelayMillis > 0) {
                 try {

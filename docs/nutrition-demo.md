@@ -2,14 +2,14 @@
 
 ## Start the local stack
 
-From the repository root, use the [Compose startup instructions](../README.md#nutrition-demo). They start the app at [localhost:13000](http://localhost:13000) and publish Spring at [localhost:18080](http://localhost:18080) on loopback. Set `ML_MODE=static` for the scripted walkthrough and keep `NUTRITION_ENABLED=true`. PostgreSQL uses the selected Compose project's volume.
+From the repository root, use the [Compose startup instructions](../README.md#nutrition-demo). They start the app at [localhost:13000](http://localhost:13000) and publish Spring at [localhost:18080](http://localhost:18080) on loopback. Set `ML_MODE=remote` for the scripted walkthrough (a static result gives general advice only) and keep `NUTRITION_ENABLED=true`. PostgreSQL uses the selected Compose project's volume.
 
 ## Demonstrate the synthetic workflow
 
 1. Register a fictional local account such as `reviewer.nutrition@example.test`. Choose a password for that local account.
-2. Open **Nutrition**. Pick **Alimentation équilibrée**, set **Arachides** as a declared allergen and save. Leave any undecided safety answers as **Je ne sais pas** to demonstrate the three-state profile.
-3. Create a fictional evaluation using the sample below. Open its detail and select **Ouvrir Nutrition**. The form should preselect this evaluation and show **Aperçu**.
-4. Select **Programme 7 jours** and generate. Open any day to see ingredients, quantities and preparation. The synthetic label stays visible. Open **Provenance et sources** to inspect the mock engine and rule version.
+2. Open **Nutrition**. Pick **Alimentation équilibrée**, set **Arachides** as a declared allergen and save. Answer **Non** to every safety question: one **Je ne sais pas** blocks the plan, which you can also demonstrate.
+3. Create a fictional evaluation using the sample below. Open its detail and select **Ouvrir Nutrition**. The form should preselect this evaluation.
+4. Select **Programme 7 jours** and generate. Open any day to see ingredients, quantities and preparation. The demo label stays visible with the mock provider. Open **Provenance et sources** to inspect the mock engine and rule version.
 5. Open the saved program from **Historique des programmes** and refresh its detail page. Return to the profile and change the preparation time. The history should indicate that the profile changed since the plan was created.
 6. Generate **Conseils généraux** and confirm the history count stays the same. Delete the weekly program from its detail page and confirm it disappears.
 
@@ -24,7 +24,7 @@ From the repository root, use the [Compose startup instructions](../README.md#nu
 | Vigorous activity | 3 times per week, 45 minutes |
 | HbA1c and fasting glucose | 5.6%, 113 mg/dL |
 
-The selected assessment establishes ownership. Spring sends a fixed synthetic scenario to FastAPI. The profile version protects the save against concurrent edits. The UI labels the generated content as a demonstration. These fictional inputs carry no clinical significance.
+Spring sends the saved profile and the selected assessment to FastAPI, after checking that both belong to the signed-in user. The profile version protects the save against concurrent edits. The UI labels mock plans as a demonstration. These fictional inputs carry no clinical significance.
 
 ## Evidence for reviewers
 

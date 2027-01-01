@@ -8,6 +8,8 @@ import java.util.List;
 
 public record NutritionDemoResponse(
         boolean syntheticDemo,
+        // false for the fictional patient, whose plan ignores the allergies of the user
+        boolean profileUsed,
         boolean saved,
         String requestId,
         PlanType planType,
@@ -37,7 +39,7 @@ public record NutritionDemoResponse(
                         .toList()))
                 .toList();
         return new NutritionDemoResponse(
-                true, saved, response.requestId(), response.planType(), response.status(),
+                response.isDemo(), response.usesProfile(), saved, response.requestId(), response.planType(), response.status(),
                 response.metadata().provider(), response.recommendations(), response.warnings(),
                 response.sourceIds(), response.reasonCodes(), response.message(), days
         );
