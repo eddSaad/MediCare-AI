@@ -1,5 +1,5 @@
 import type {
-  AdminStats, AdminUser, Assessment, AssessmentPrefill, AssessmentRequest, AuthResponse, ErrorDetail,
+  AdminStats, AdminUser, Assessment, AssessmentPrefill, AssessmentRequest, AuthResponse, ChatAnswer, ErrorDetail,
   HealthRecord, LabTest, LabTestRequest, NutritionPlanPage, NutritionPlanResult, NutritionPlanType,
   NutritionProfile, NutritionProfileData, Page, Profile, ProfileRequest, Role, User,
 } from "./types";
@@ -92,6 +92,10 @@ export const nutritionApi = {
     get<NutritionPlanPage>(`/api/nutrition/plans?page=${page}&size=${size}`),
   getPlan: (id: number) => get<NutritionPlanResult>(`/api/nutrition/plans/${id}`),
   deletePlan: (id: number) => send<void>("DELETE", `/api/nutrition/plans/${id}`),
+};
+
+export const chatApi = {
+  ask: (question: string) => send<ChatAnswer>("POST", "/api/chat", { question }),
 };
 
 export const assessmentApi = {

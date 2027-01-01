@@ -1,5 +1,6 @@
 # Whole platform: PostgreSQL + Spring Boot + Next.js + private ML and Nutrition.
 #   docker compose up --build        -> http://localhost:3000
+#   docker compose --profile rag up --build   -> also starts the assistant (needs a Gemini key)
 # Settings can be overridden in a .env file next to this one (see .env.example).
 
 services:
@@ -38,7 +39,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-  
+    networks:
+      - default
+      - rag-db
+
+  # Answers from the diabetes guide. Opt-in: it needs MEDICARE_GEMINI_API_KEY in the shell.
+  # Run once to load the guide: docker compose --profile rag run --rm rag python -m scripts.ingest
+  rag:
+    profiles: ["rag"]
+    build: ./RAG
+    environment:
+      RAG_DB_HOST: pgvector
+      PGVECTOR_PORT: "5432"
+      RAG_DB_PASSWORD: ${RAG_DB_PASSWORD:-rag}
+      LLM_PROVIDER: gemini
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+    secrets:
+      - llm_api_key
+    volumes:
+      - ./RAG/doc:/srv/rag/doc:ro
+    networks:
+      rag-private: {}
+      rag-db: {}
+      # Outbound route for Gemini. Compose cannot restrict it to one destination.
+      rag-egress:
+        gw_priority: 1
+    depends_on:
+      pgvector:
+        condition: service_healthy
 
   backend:
     build: ./backend
@@ -55,6 +83,9 @@ services:
       ML_BASE_URL: ${ML_BASE_URL:-http://ml:8000}
       NUTRITION_ENABLED: ${NUTRITION_ENABLED:-true}
       NUTRITION_BASE_URL: http://nutrition:8001
+      # Without the rag profile the assistant answers 503
+      RAG_BASE_URL: http://rag:8002
+      RAG_MAX_QUESTIONS: ${RAG_MAX_QUESTIONS:-10}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -63,6 +94,7 @@ services:
       - default
       - ml-private
       - nutrition-private
+      - rag-private
     depends_on:
       postgres:
         condition: service_healthy
@@ -135,6 +167,16 @@ networks:
     internal: true
   nutrition-private:
     internal: true
+  rag-private:
+    internal: true
+  rag-db:
+    internal: true
+  rag-egress:
+    driver: bridge
+
+secrets:
+  llm_api_key:
+    environment: MEDICARE_GEMINI_API_KEY
 
 volumes:
   postgres-data:

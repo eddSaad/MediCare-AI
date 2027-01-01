@@ -39,3 +39,13 @@ nutrition:
   base-url: ${NUTRITION_BASE_URL:http://127.0.0.1:8001}
   connect-timeout: ${NUTRITION_CONNECT_TIMEOUT:2s}
   read-timeout: ${NUTRITION_READ_TIMEOUT:65s}
+
+# RAG service: answers from the diabetes guide (see RAG/)
+rag:
+  base-url: ${RAG_BASE_URL:http://127.0.0.1:8002}
+  connect-timeout: 2s
+  # Longer than the 30 s Gemini timeout of the RAG service
+  read-timeout: ${RAG_READ_TIMEOUT:45s}
+  # Questions per user and per window
+  max-questions: ${RAG_MAX_QUESTIONS:10}
+  limit-window: 10m

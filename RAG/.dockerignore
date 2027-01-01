@@ -1,0 +1,6 @@
+# Only the code goes in the image: never the PDF, the .env or the virtual environment
+*
+!requirements.txt
+!rag/
+!scripts/
+**/__pycache__/

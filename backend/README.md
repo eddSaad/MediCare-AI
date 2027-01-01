@@ -59,6 +59,7 @@ All endpoints except `/api/auth/**` need `Authorization: Bearer <token>`.
 | GET | `/api/assessments/{id}` | One assessment with its health record |
 | GET | `/api/health-records`, `/api/health-records/{id}` | Measurement history |
 | GET, POST, PUT, DELETE | `/api/lab-tests[/{id}]` | Lab tests (HbA1c, fasting glucose) |
+| POST | `/api/chat` | Question about diabetes, answered from the guide by the RAG service |
 | GET | `/api/admin/users`, `/api/admin/users/{id}`, `/api/admin/stats` | Admin: search users, detail, figures |
 | PATCH | `/api/admin/users/{id}/status`, `/api/admin/users/{id}/role` | Admin: enable/disable, change role |
 

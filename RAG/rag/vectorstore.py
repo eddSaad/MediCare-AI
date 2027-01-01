@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from langchain_postgres import PGVector
 
 from rag.config import settings
@@ -9,6 +11,7 @@ def collection_name() -> str:
     return f"{settings.collection_name}__{slug}"
 
 
+@lru_cache(maxsize=1)
 def get_vectorstore(reset: bool = False) -> PGVector:
     return PGVector(
         embeddings=get_embeddings(),
@@ -17,4 +20,5 @@ def get_vectorstore(reset: bool = False) -> PGVector:
         embedding_length=DIMENSIONS,
         use_jsonb=True,
         pre_delete_collection=reset,
+        engine_args={"pool_pre_ping": True},  # the store outlives a database restart
     )
