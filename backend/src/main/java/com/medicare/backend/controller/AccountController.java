@@ -1,6 +1,7 @@
 package com.medicare.backend.controller;
 
 import com.medicare.backend.dto.account.ChangePasswordRequest;
+import com.medicare.backend.dto.auth.AuthResponse;
 import com.medicare.backend.dto.auth.UserResponse;
 import com.medicare.backend.service.AccountService;
 import jakarta.validation.Valid;
@@ -22,9 +23,8 @@ public class AccountController {
     }
 
     @PutMapping("/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
-        accountService.changePassword(request);
+    public AuthResponse changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return accountService.changePassword(request);
     }
 
     @DeleteMapping

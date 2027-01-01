@@ -7,7 +7,7 @@ import { useTheme, type ThemeChoice } from "@/context/ThemeContext";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ChoiceGroup, Field } from "@/components/ui/fields";
 import { ErrorBanner, PageHeader } from "@/components/ui/states";
-import { ApiError, accountApi } from "@/lib/api";
+import { ApiError, accountApi, tokenStore } from "@/lib/api";
 import { formatMonth, initials } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/labels";
 import { RequireSession } from "@/components/layout/RequireSession";
@@ -84,11 +84,13 @@ function PasswordCard() {
     setError("");
     setMessage("");
     try {
-      await accountApi.changePassword(current, next);
+      // The old token stops working everywhere, this device continues with the new one
+      const { token } = await accountApi.changePassword(current, next);
+      tokenStore.set(token);
       setCurrent("");
       setNext("");
       setConfirm("");
-      setMessage("Mot de passe modifié.");
+      setMessage("Mot de passe modifié. Vos autres appareils sont déconnectés.");
     } catch (err) {
       setError(err instanceof ApiError && err.details[0]?.field === "currentPassword"
         ? "Le mot de passe actuel est incorrect."

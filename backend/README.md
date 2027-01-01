@@ -52,7 +52,7 @@ All endpoints except `/api/auth/**` need `Authorization: Bearer <token>`.
 | POST | `/api/auth/register`, `/api/auth/login` | Create account / sign in, returns a token |
 | POST | `/api/auth/forgot-password` | Reset request (logged only, no mail server yet) |
 | GET, DELETE | `/api/account` | Current account / delete it |
-| PUT | `/api/account/password` | Change password |
+| PUT | `/api/account/password` | Change password: returns a new token, every older token gets 401 |
 | GET, PUT | `/api/profile` | "Complete your profile" data, with completion % |
 | GET | `/api/assessments/prefill` | Form values from profile, last health record and latest lab tests |
 | POST, GET | `/api/assessments` | Run an assessment / list them |

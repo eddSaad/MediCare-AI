@@ -4,3 +4,9 @@ spring:
     url: jdbc:h2:file:./data/medicare;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
     username: sa
     password:
+  # The migrations are written for PostgreSQL: Hibernate creates the H2 tables
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: update

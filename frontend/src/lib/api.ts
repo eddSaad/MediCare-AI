@@ -73,7 +73,7 @@ export const authApi = {
 export const accountApi = {
   me: () => get<User>("/api/account"),
   changePassword: (currentPassword: string, newPassword: string) =>
-    send<void>("PUT", "/api/account/password", { currentPassword, newPassword }),
+    send<AuthResponse>("PUT", "/api/account/password", { currentPassword, newPassword }),
   delete: () => send<void>("DELETE", "/api/account"),
 };
 

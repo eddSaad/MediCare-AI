@@ -19,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.ActiveProfiles;
@@ -51,6 +52,7 @@ class AuthFlowTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private JwtEncoder jwtEncoder;
+    @Autowired private JwtDecoder jwtDecoder;
     @Autowired private UserRepository users;
 
     @Test
@@ -234,9 +236,46 @@ class AuthFlowTest {
                 .andExpect(jsonPath("$.error.details[0].field").value("newPassword"));
         send("/api/auth/login", email, "Password1").andExpect(status().isOk());
 
-        call("PUT", "/api/account/password", user, passwords("Password1", "Password2")).andExpect(status().isNoContent());
+        call("PUT", "/api/account/password", user, passwords("Password1", "Password2")).andExpect(status().isOk());
         send("/api/auth/login", email, "Password1").andExpect(status().isUnauthorized());
         send("/api/auth/login", email, "Password2").andExpect(status().isOk());
+    }
+
+    @Test
+    void aPasswordChangeEndsTheOtherSessions() throws Exception {
+        String email = email();
+        String changer = registerToken(email);
+        String body = send("/api/auth/login", email, "Password1").andReturn().getResponse().getContentAsString();
+        String otherDevice = "Bearer " + JsonPath.read(body, "$.token");
+
+        body = call("PUT", "/api/account/password", changer, passwords("Password1", "Password2")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String renewed = "Bearer " + JsonPath.read(body, "$.token");
+
+        call("GET", "/api/account", changer, null).andExpect(status().isUnauthorized());
+        call("GET", "/api/account", otherDevice, null).andExpect(status().isUnauthorized());
+        call("GET", "/api/account", renewed, null).andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email));
+
+        // A second change refuses the renewed token in turn
+        call("PUT", "/api/account/password", renewed, passwords("Password2", "Password3")).andExpect(status().isOk());
+        call("GET", "/api/account", renewed, null).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokensOfTheSameSecondAsAPasswordChangeAreToldApart() throws Exception {
+        String email = email();
+        String user = registerToken(email);
+        String body = call("PUT", "/api/account/password", user, passwords("Password1", "Password2"))
+                .andReturn().getResponse().getContentAsString();
+        String renewed = JsonPath.read(body, "$.token");
+        Instant changedAt = jwtDecoder.decode(renewed).getIssuedAt();
+        Long id = users.findByEmailIgnoreCase(email).orElseThrow().getId();
+
+        // Exactly the date of the new token, with the previous version or without one (token of an older release)
+        callAccount(signed(id, changedAt, 0)).andExpect(status().isUnauthorized());
+        callAccount(signed(id, changedAt, null)).andExpect(status().isUnauthorized());
+        callAccount(signed(id, changedAt, 1)).andExpect(status().isOk());
+        callAccount(renewed).andExpect(status().isOk());
     }
 
     @Test
@@ -285,6 +324,14 @@ class AuthFlowTest {
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer("medicare-ai").issuedAt(expiresAt.minusSeconds(600))
                 .expiresAt(expiresAt).subject(id.toString()).claim("role", "USER").build();
         return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+    }
+
+    /** Token signed by the application, with a chosen creation second and version. */
+    private String signed(Long id, Instant issuedAt, Integer version) {
+        var claims = JwtClaimsSet.builder().issuer("medicare-ai").issuedAt(issuedAt)
+                .expiresAt(issuedAt.plusSeconds(600)).subject(id.toString()).claim("role", "USER");
+        if (version != null) claims.claim("ver", version);
+        return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build())).getTokenValue();
     }
 
     private String registerToken(String email) throws Exception {

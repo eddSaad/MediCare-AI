@@ -63,7 +63,7 @@ docker compose -p medicare-t16 ps
 
 Open the [Nutrition page](http://localhost:13000/nutrition). Register a synthetic test account for this Compose project, save a Nutrition profile, and create a synthetic assessment with `ML_MODE=remote` (a static result gives general advice only). Generate a seven-day program and check that it appears in history. Delete it and confirm it disappears. Then generate general advice and confirm that the history remains unchanged.
 
-The PostgreSQL probe uses TCP so the final server must accept connections. Spring waits for both PostgreSQL and Nutrition. Next.js waits for the Spring HTTP probe, which expects a 401 from Spring Security on the authenticated account route. The local stack still uses Hibernate schema updates. For a migration-managed PostgreSQL deployment, run the versioned scripts under `backend/db/migrations/` using the team's migration process.
+The PostgreSQL probe uses TCP so the final server must accept connections. Spring waits for both PostgreSQL and Nutrition. Next.js waits for the Spring HTTP probe, which expects a 401 from Spring Security on the authenticated account route. Flyway creates and updates the PostgreSQL tables when the backend starts. A database from before Flyway needs one manual step: see [the database guide](docs/database.md).
 
 If startup fails, run `docker compose -p medicare-t16 ps -a` and `docker compose -p medicare-t16 logs --tail=80 postgres nutrition backend frontend`. Stop the stack with `docker compose -p medicare-t16 down`. Changing the backend host port requires rebuilding the frontend because the public API URL is compiled into the browser bundle.
 

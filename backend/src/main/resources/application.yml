@@ -8,7 +8,11 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      # Flyway owns the schema (db/migration), Hibernate only checks it
+      ddl-auto: validate
+  flyway:
+    # Version reached by a database that Hibernate created. Used only with baseline-on-migrate (see docs/database.md)
+    baseline-version: 3
 
 server:
   port: ${PORT:8080}
