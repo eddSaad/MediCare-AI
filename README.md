@@ -8,6 +8,7 @@ Diabetes risk assessment platform for adults in Morocco.
 | `backend/` | Spring Boot 4, Java 21, PostgreSQL | Platform |
 | `frontend/` | Next.js 16, TypeScript | Platform |
 | `nutrition/` | FastAPI, educational meal suggestions and general advice | Nutrition |
+| `RAG/` | FastAPI, pgvector, answers from the diabetes guide | RAG |
 
 ```mermaid
 flowchart TD
@@ -15,6 +16,9 @@ flowchart TD
   backend --> db["PostgreSQL"]
   backend -->|Private Docker network| nutrition["FastAPI Nutrition"]
   backend -->|Private Docker network| ml["FastAPI ML"]
+  backend -->|Question only| rag["FastAPI RAG"]
+  rag --> vectors["pgvector"]
+  rag -->|Question and guide excerpts| gemini["Gemini"]
 ```
 
 The backend talks to the model service only through the prediction contract. With Docker it runs with
@@ -65,6 +69,23 @@ If startup fails, run `docker compose -p medicare-t16 ps -a` and `docker compose
 
 For the reviewer workflow and evidence, see the [Nutrition demo guide](docs/nutrition-demo.md) and [platform acceptance](docs/nutrition-platform-acceptance.md).
 
+### Assistant (RAG)
+
+The Assistant page answers questions about diabetes from the guide and shows the pages used (page numbers of the PDF file). It is opt-in because it needs a Gemini key. Without it, the rest of the platform works and the page says the assistant is unavailable.
+
+1. Put the PDF in `RAG/doc/`. It stays out of Git and out of the image, and is mounted read-only.
+2. Set `MEDICARE_GEMINI_API_KEY` in the shell. Compose passes it as a secret file.
+3. Load the guide once, then start the stack:
+
+```bash
+docker compose --profile rag run --rm rag python -m scripts.ingest
+docker compose --profile rag up --build
+```
+
+- Only the question is sent to the RAG service: no identity and no health record. Questions are not saved or logged. Gemini receives the question and 6 excerpts of the guide.
+- Each user can ask 10 questions per 10 minutes (`RAG_MAX_QUESTIONS`). The count is in memory, for one backend instance.
+- The `rag` service has no published port. Its outbound network is meant for Gemini, but Compose cannot restrict the destination.
+
 ## Run without Docker (development)
 
 ```bash
@@ -76,6 +97,15 @@ cd frontend && npm install && npm run dev
 
 # ML API on port 8000 (then start the backend with ML_MODE=remote)
 cd ml && pip install -r requirements.txt && uvicorn app.main:app --port 8000
+
+# RAG API on port 8002, with the Gemini key in RAG/.env (the guide is loaded once)
+docker compose up -d pgvector
+cd RAG && pip install -r requirements-dev.txt
+python -m scripts.ingest && uvicorn rag.api:app --port 8002
+
+# RAG tests, without Gemini or the PDF, then the retrieval score
+cd RAG && python -m pytest
+cd RAG && python -m scripts.eval_db
 
 # ML tests, without AWS
 cd ml && python -m pytest app/services/tests

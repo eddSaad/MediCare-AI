@@ -248,3 +248,9 @@ export interface NutritionPlanResult {
     generatedAt: string;
   };
 }
+
+/** Answer from the diabetes guide. No source when the guide does not cover the question. */
+export interface ChatAnswer {
+  answer: string;
+  sources: { document: string; page: number }[];
+}
