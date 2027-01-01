@@ -51,6 +51,17 @@ These two names are used by every command below. Set them again in each new term
 ```bash
 export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_ENV_FILES=.env.prod
 docker compose config --quiet    # no output = complete settings
+```
+
+Check that no other program uses ports 80 and 443:
+
+```bash
+sudo ss -ltnp '( sport = :80 or sport = :443 )'
+```
+
+Only the title line must appear. Otherwise the last column names the program, often Apache or Nginx installed with the system. If you do not need it, disable it, for example with `sudo systemctl disable --now nginx`. If another site uses it, choose another server: Caddy needs both ports to get the certificate. After the first start, these two lines show `docker-proxy`, which is normal.
+
+```bash
 docker compose pull
 docker compose up -d --wait
 docker compose ps

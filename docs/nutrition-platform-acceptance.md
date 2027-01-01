@@ -45,4 +45,4 @@ Plans use the saved profile and the chosen assessment of the test account. Clini
 
 ## HTTPS
 
-GitHub Actions runs the same scenario through Caddy, with `--base-url https://localhost --ca-file caddy.crt` instead of the two ports.
+GitHub Actions runs the same scenario through Caddy, with `--base-url https://localhost:8443 --ca-file caddy.crt` instead of the two ports.
